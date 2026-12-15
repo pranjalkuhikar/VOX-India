@@ -23,7 +23,8 @@
 - [x] Lead activity notes and interaction history (initial API and workspace action)
 - [x] Next follow-up date stored and due counts shown in workspace
 - [ ] Automated follow-up reminders and notifications
-- [ ] Quotation preparation and revision history
+- [x] Quotation creation API with product price snapshots, integer-paise totals and status workflow (initial version)
+- [ ] Quotation preparation UI and revision history
 - [ ] Dealer directory and order tracking
 
 ## Management
