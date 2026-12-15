@@ -167,7 +167,7 @@ export async function requestPasswordReset(email: string) {
   await User.updateOne({ _id: user._id }, {
     $set: { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: new Date(Date.now() + 30 * 60 * 1000) },
   });
-  const resetUrl = new URL("/", env.CUSTOMER_APP_URL);
+  const resetUrl = new URL(env.CUSTOMER_APP_URL);
   resetUrl.searchParams.set("resetToken", rawToken);
   const name = escapeHtml(user.name);
   const link = escapeHtml(resetUrl.toString());
