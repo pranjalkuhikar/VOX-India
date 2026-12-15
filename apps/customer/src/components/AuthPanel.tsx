@@ -14,7 +14,7 @@ type Props = {
   onSignedOut?: () => void;
 };
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 
 export default function AuthPanel({ appName, allowedRoles, allowRegistration = false, initialOpen = false, onAuthenticated, onSignedOut }: Props) {
   const [open, setOpen] = useState(initialOpen);
