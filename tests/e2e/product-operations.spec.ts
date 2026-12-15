@@ -26,7 +26,7 @@ test("customer can view a product, send an enquiry and save a material estimate"
   await page.goto("http://127.0.0.1:5173/customer/");
   await expect(page.getByRole("heading", { name: "Explore collections" })).toBeVisible();
   await page.getByRole("button", { name: /View product details/ }).click();
-  await expect(page.getByRole("heading", { name: "Stone Facade Panel" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("heading", { name: "Stone Facade Panel" })).toBeVisible();
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByLabel("Email address").fill("customer@example.test");
   await page.getByLabel("Password").fill("test-password");
