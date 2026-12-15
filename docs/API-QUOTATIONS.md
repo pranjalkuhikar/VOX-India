@@ -7,7 +7,7 @@ All routes use the `/api/v1/quotations` prefix and require a bearer access token
 - **Sales:** create quotations for leads assigned to their account; list, read and update status only for quotations linked to their assigned leads.
 - **Manager / admin:** create, list, read and update quotations across the workspace.
 - **Operations:** read quotation lists and details.
-- **Customer / dealer:** no access to these staff endpoints.
+- **Customer / dealer:** no access to these staff endpoints. Customers use the separate customer quotation endpoints below.
 
 ## Endpoints
 
@@ -46,3 +46,15 @@ Quotation numbers use a unique `VOX-YYYY-XXXXXXXX` format. New quotations start 
 ## Current limitations
 
 Email delivery, discount handling and approval workflows and a customer-facing quote acceptance flow are not implemented. PDF export uses the browser print dialog (choose Save as PDF); it is not a digitally signed or tax-validated invoice. This is an independent product concept, not connected to VOX India production systems. Use approved test data only.
+
+## Customer quotation access
+
+Customer routes use the `/api/v1/customer/quotations` prefix and require a customer access token. The signed-in customer's account email is matched to lead email addresses; only quotations attached to those leads are returned. Draft quotations are never exposed to customers.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/customer/quotations` | List sent and decided quotations linked to the customer's email |
+| GET | `/api/v1/customer/quotations/:id` | Read one of the customer's quotations |
+| PATCH | `/api/v1/customer/quotations/:id/decision` | Accept or reject a sent quotation |
+
+Decision body: `{ "decision": "accepted" }` or `{ "decision": "rejected" }`. The API only changes quotations currently in `sent` status, records the decision timestamp and customer account, and uses an atomic conditional update to prevent a second conflicting decision. The customer must register or sign in with the same email address recorded on their lead. This workflow does not send email notifications or create a legally binding contract.

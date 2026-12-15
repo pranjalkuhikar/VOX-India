@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useState } from "react";
+import type { AuthSession } from "./AuthPanel";
+
+type Quotation = {
+  _id: string;
+  quotationNumber: string;
+  status: "sent" | "accepted" | "rejected" | "expired";
+  items: Array<{ productName: string; sku: string; quantity: number; unitPricePaise: number; lineTotalPaise: number }>;
+  subtotalPaise: number;
+  taxPaise: number;
+  taxRateBps: number;
+  totalPaise: number;
+  validUntil?: string | null;
+  notes?: string;
+  customerDecisionAt?: string | null;
+};
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
+
+export default function CustomerQuotations({ session }: { session: AuthSession }) {
+  const [items, setItems] = useState<Quotation[]>([]);
+  const [selected, setSelected] = useState<Quotation | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const request = useCallback(async (path: string, init: RequestInit = {}) => {
+    const response = await fetch(`${API_URL}/api/v1/customer/quotations${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}`, ...init.headers },
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error?.message || "Could not load quotations");
+    return result.data;
+  }, [session.token]);
+
+  const load = useCallback(async () => {
+    setBusy(true); setMessage("");
+    try {
+      const data = await request("");
+      setItems(data.items || []);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not load quotations"); }
+    finally { setBusy(false); }
+  }, [request]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function decide(decision: "accepted" | "rejected") {
+    if (!selected) return;
+    const confirmed = window.confirm(decision === "accepted"
+      ? "Accept this quotation? Your choice will be saved to the quotation."
+      : "Reject this quotation?");
+    if (!confirmed) return;
+    setBusy(true); setMessage("");
+    try {
+      const data = await request(`/${selected._id}/decision`, { method: "PATCH", body: JSON.stringify({ decision }) });
+      setSelected(data.quotation);
+      await load();
+      setMessage(`Quotation ${selected.quotationNumber} marked ${decision}.`);
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not submit your decision"); }
+    finally { setBusy(false); }
+  }
+
+  return <section className="customer-quotes" id="my-quotations">
+    <div className="customer-quotes-head"><div><p className="eyebrow">YOUR DOCUMENTS</p><h2>My quotations</h2><p>Review proposals shared by the VOX One team.</p></div><button type="button" className="customer-refresh" onClick={() => void load()} disabled={busy}>Refresh</button></div>
+    {message && <p className="customer-quote-message" role="status">{message}</p>}
+    {busy && !items.length ? <p className="customer-quote-empty">Loading your quotations…</p> : !items.length ? <p className="customer-quote-empty">No quotations have been shared with this account yet. Make sure you sign in with the same email address used for your enquiry.</p> :
+      <div className="customer-quote-list">{items.map(quote => <article className="customer-quote-row" key={quote._id}>
+        <div><b>{quote.quotationNumber}</b><small>{quote.items.length} item(s) · {quote.validUntil ? `Valid until ${new Date(quote.validUntil).toLocaleDateString("en-IN")}` : "No expiry date"}</small></div>
+        <strong>{money(quote.totalPaise)}</strong>
+        <span className={`customer-quote-status ${quote.status}`}>{quote.status}</span>
+        <button type="button" className="customer-view-quote" onClick={() => setSelected(quote)}>View details</button>
+      </article>)}</div>}
+    {selected && <div className="customer-quote-overlay" role="presentation" onClick={() => setSelected(null)}>
+      <section className="customer-quote-modal" role="dialog" aria-modal="true" aria-label="Quotation details" onClick={event => event.stopPropagation()}>
+        <div className="customer-quote-modal-head"><div><p className="eyebrow">PRICE PROPOSAL</p><h3>{selected.quotationNumber}</h3></div><button type="button" className="customer-quote-close" onClick={() => setSelected(null)} aria-label="Close">×</button></div>
+        <div className="customer-quote-items">{selected.items.map((item, index) => <div key={index}><span><b>{item.productName}</b><small>{item.sku} · Qty {item.quantity} · {money(item.unitPricePaise)} each</small></span><strong>{money(item.lineTotalPaise)}</strong></div>)}</div>
+        <div className="customer-quote-totals"><span>Subtotal <b>{money(selected.subtotalPaise)}</b></span><span>Tax ({(selected.taxRateBps / 100).toFixed(2)}%) <b>{money(selected.taxPaise)}</b></span><strong>Total <b>{money(selected.totalPaise)}</b></strong></div>
+        {selected.validUntil && <p className="customer-quote-note">Valid until {new Date(selected.validUntil).toLocaleDateString("en-IN")}</p>}
+        {selected.notes && <p className="customer-quote-note">{selected.notes}</p>}
+        <p className="customer-quote-state">Status: <b>{selected.status}</b>{selected.customerDecisionAt ? ` · Decision submitted ${new Date(selected.customerDecisionAt).toLocaleString("en-IN")}` : ""}</p>
+        {selected.status === "sent" && <div className="customer-quote-actions"><button type="button" disabled={busy} onClick={() => void decide("rejected")}>Reject quotation</button><button type="button" disabled={busy} onClick={() => void decide("accepted")}>Accept quotation</button></div>}
+        <p className="customer-quote-disclaimer">Please confirm final commercial and tax terms with the VOX One team before making payment. This is an independent product concept.</p>
+      </section>
+    </div>}
+  </section>;
+}

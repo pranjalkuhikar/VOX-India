@@ -1,0 +1,64 @@
+import { Router } from "express";
+import mongoose from "mongoose";
+import { z } from "zod";
+import { requireAuth, requireRoles } from "../auth/auth.middleware";
+import { User } from "../auth/user.model";
+import { Lead } from "../leads/lead.model";
+import { Quotation } from "./quotation.model";
+
+export const customerQuotationRouter = Router();
+customerQuotationRouter.use(requireAuth, requireRoles("customer"));
+
+const fail = (res: import("express").Response, status: number, code: string, message: string) =>
+  res.status(status).json({ error: { code, message } });
+
+async function ownedLeadIds(userId: string) {
+  const user = await User.findById(userId).select("email isActive").lean();
+  if (!user?.isActive || !user.email) return [];
+  return Lead.find({ email: user.email }).distinct("_id");
+}
+
+customerQuotationRouter.get("/", async (req, res, next) => {
+  try {
+    const leadIds = await ownedLeadIds(req.auth!.sub);
+    if (!leadIds.length) return res.json({ data: { items: [] } });
+    const items = await Quotation.find({ lead: { $in: leadIds }, status: { $ne: "draft" } })
+      .sort({ updatedAt: -1 })
+      .populate("lead", "customerName company")
+      .select("-revisions -createdBy")
+      .lean();
+    res.json({ data: { items } });
+  } catch (error) { next(error); }
+});
+
+customerQuotationRouter.get("/:id", async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, "INVALID_QUOTATION_ID", "The quotation ID is invalid");
+  try {
+    const leadIds = await ownedLeadIds(req.auth!.sub);
+    const quotation = await Quotation.findOne({
+      _id: req.params.id,
+      lead: { $in: leadIds },
+      status: { $ne: "draft" },
+    }).populate("lead", "customerName company").select("-revisions -createdBy").lean();
+    if (!quotation) return fail(res, 404, "QUOTATION_NOT_FOUND", "Quotation not found");
+    res.json({ data: { quotation } });
+  } catch (error) { next(error); }
+});
+
+customerQuotationRouter.patch("/:id/decision", async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, "INVALID_QUOTATION_ID", "The quotation ID is invalid");
+  const parsed = z.object({ decision: z.enum(["accepted", "rejected"]) }).safeParse(req.body);
+  if (!parsed.success) return fail(res, 400, "VALIDATION_ERROR", "Choose accept or reject");
+  try {
+    const leadIds = await ownedLeadIds(req.auth!.sub);
+    const user = await User.findById(req.auth!.sub).select("_id isActive");
+    if (!user?.isActive || !leadIds.length) return fail(res, 404, "QUOTATION_NOT_FOUND", "Quotation not found");
+    const quotation = await Quotation.findOneAndUpdate(
+      { _id: req.params.id, lead: { $in: leadIds }, status: "sent" },
+      { $set: { status: parsed.data.decision, customerDecisionAt: new Date(), customerDecisionBy: user._id } },
+      { new: true, runValidators: true },
+    ).populate("lead", "customerName company").select("-revisions -createdBy").lean();
+    if (!quotation) return fail(res, 409, "QUOTATION_NOT_DECISIONABLE", "This quotation is not available for a customer decision");
+    res.json({ data: { quotation } });
+  } catch (error) { next(error); }
+});
