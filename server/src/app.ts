@@ -16,6 +16,8 @@ import { orderRouter } from "./modules/orders/order.routes";
 import { inventoryRouter } from "./modules/inventory/inventory.routes";
 import { customerEnquiryRouter } from "./modules/customer/customer-enquiry.routes";
 import { customerProjectRouter } from "./modules/customer/customer-project.routes";
+import { auditRouter } from "./modules/audit/audit.routes";
+import { auditEmployeeActions } from "./modules/audit/audit.middleware";
 
 export const app = express();
 
@@ -31,7 +33,9 @@ app.use(cors({
   credentials: true,
 }));
 app.use(express.json({ limit: "1mb" }));
+app.use(auditEmployeeActions);
 app.use("/api/v1/health", healthRouter);
+app.use("/api/v1/audit-logs", auditRouter);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/products", productRouter);
 app.use("/api/v1/leads", leadRouter);
