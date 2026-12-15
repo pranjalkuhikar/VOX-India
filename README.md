@@ -84,5 +84,5 @@ Open `http://localhost/customer/`, `http://localhost/workspace/` and `http://loc
 
 - Orders require an active dealer, active product and enough recorded inventory. Stock is reserved on order creation and restored when an order is cancelled.
 - Material estimates are planning estimates only; confirm actual product coverage, installation method and wastage with the supplier.
-- CI typecheck/build/unit tests run on pull requests. Live database testing, full browser end-to-end coverage, production hosting, security review and VOX India stakeholder approval are still required.
+- CI runs typecheck, build, unit tests and Playwright browser smoke flows for the customer, employee and management apps. Browser tests mock API responses; live MongoDB integration tests, public production hosting, a full security review and VOX India stakeholder approval are still required.
 - Do not add real VOX India customer, dealer, pricing or business data without permission.
