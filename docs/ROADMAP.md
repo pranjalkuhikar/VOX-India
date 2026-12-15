@@ -6,7 +6,8 @@
 - [x] Shared domain contracts
 - [ ] CI, linting and test coverage gates
 - [x] Authentication foundation, customer registration, login and role middleware
-- [ ] Refresh sessions, employee provisioning and account recovery
+- [x] One-time initial admin bootstrap and admin-only staff provisioning
+- [ ] Refresh sessions, session revocation and account recovery
 
 ## Customer experience
 - [ ] Product catalogue, search and filters
