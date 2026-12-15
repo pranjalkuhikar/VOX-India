@@ -27,6 +27,7 @@ Requires a Bearer token for an `admin` or `manager` account.
   "description": "A durable decorative wall panel with a natural oak finish.",
   "material": "Composite panel",
   "finish": "Natural oak",
+  "images": ["https://cdn.example.com/products/oak-panel.jpg"],
   "pricePaise": 249900,
   "status": "draft"
 }
