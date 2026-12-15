@@ -12,7 +12,7 @@ type Quotation = {
 };
 type DraftItem = { productId: string; quantity: number };
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 const statusLabels: Quotation["status"][] = ["draft", "sent", "accepted", "rejected", "expired"];
 
