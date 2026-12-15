@@ -57,7 +57,7 @@ Customer routes use the `/api/v1/customer/quotations` prefix and require a custo
 | GET | `/api/v1/customer/quotations/:id` | Read one of the customer's quotations |
 | PATCH | `/api/v1/customer/quotations/:id/decision` | Accept or reject a sent quotation |
 
-Decision body: `{ "decision": "accepted" }` or `{ "decision": "rejected" }`. The API only changes quotations currently in `sent` status, records the decision timestamp and customer account, and uses an atomic conditional update to prevent a second conflicting decision. The customer must register or sign in with the same email address recorded on their lead. This workflow does not send email notifications or create a legally binding contract.
+Decision body: `{ "decision": "accepted" }` or `{ "decision": "rejected" }`. The API only changes quotations currently in `sent` status, records the decision timestamp and customer account, and uses an atomic conditional update to prevent a second conflicting decision. The customer must register or sign in with the same email address recorded on their lead. Customer decisions are sent to the assigned team members by email when transactional email is configured. The workflow does not create a legally binding contract.
 
 
 ## Transactional email notifications
