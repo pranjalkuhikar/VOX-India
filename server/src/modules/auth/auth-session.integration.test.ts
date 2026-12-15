@@ -106,6 +106,8 @@ describe("secure authentication sessions", () => {
     const revoked = await AuthSession.findById(session._id);
     expect(revoked?.revokedAt).toBeTruthy();
     expect(updated?.passwordResetTokenHash).toBeUndefined();
+    const replay = await request(app).post(base + "/password-reset/confirm").send({ token: "one-time-reset-token-value-123456789", password: "another-long-password-123" });
+    expect(replay.status).toBe(400);
   });
 
   it("revokes all active sessions across devices", async () => {
