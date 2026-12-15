@@ -12,12 +12,14 @@ export default function TeamProvisioning({ accessToken }: Props) {
   const [role, setRole] = useState("sales");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [created, setCreated] = useState<CreatedUser | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
+    setErrorMsg("");
     setCreated(null);
     try {
       const response = await fetch(`${API_URL}/api/v1/auth/users`, {
@@ -37,7 +39,7 @@ export default function TeamProvisioning({ accessToken }: Props) {
       setRole("sales");
       setMessage("Team account created. Share the sign-in details with the employee securely.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Something went wrong.");
+      setErrorMsg(error instanceof Error ? error.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
@@ -53,6 +55,7 @@ export default function TeamProvisioning({ accessToken }: Props) {
       <label>Role<select value={role} onChange={(e) => setRole(e.target.value)}><option value="sales">Sales</option><option value="operations">Operations</option><option value="dealer">Dealer</option><option value="manager">Manager</option><option value="admin">Administrator</option></select></label>
       <button type="submit" disabled={busy}>{busy ? "Creating account…" : "Create team account"}</button>
     </form>
+    {errorMsg && <p className="analytics-error" role="alert">{errorMsg}</p>}
     {message && <p className="provisioning-message" role="status">{message}</p>}
     {created && <div className="created-account"><b>{created.name}</b><span>{created.email} · {created.role}</span></div>}
   </section>;

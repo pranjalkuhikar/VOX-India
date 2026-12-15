@@ -23,7 +23,7 @@ leadRouter.get("/", async (req, res, next) => {
     if (req.auth!.role === "sales") filter.assignedTo = new mongoose.Types.ObjectId(req.auth!.sub);
     else if (assignedTo) filter.assignedTo = new mongoose.Types.ObjectId(assignedTo);
     if (status) filter.status = status;
-    if (q) filter.$or = ["customerName", "email", "company", "interest"].map(field => ({ [field]: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } }));
+    if (q) filter.$or = ["customerName", "email", "phone", "company", "interest", "notes"].map(field => ({ [field]: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } }));
     const [items, total] = await Promise.all([
       Lead.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit)
         .populate("assignedTo", "name email").populate("createdBy", "name").lean(),

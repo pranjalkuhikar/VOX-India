@@ -73,6 +73,22 @@ test("management dashboard displays product and dealer performance reports", asy
     dealers: [{ dealerId: "507f1f77bcf86cd799439013", name: "South Zone Dealer", code: "DLR-01", orders: 3, revenuePaise: 1500000 }],
     definitions: {},
   } } }));
+  await page.route("**/api/v1/leads**", route => route.fulfill({ json: { data: {
+    items: [{
+      _id: "lead-1",
+      customerName: "Aarav Sharma",
+      email: "aarav@example.test",
+      phone: "+91 98765 43210",
+      source: "website",
+      interest: "Infratop Soffit SV-08",
+      status: "new",
+      priority: "normal",
+      notes: "Need quotation for 240 sq.ft. living room ceiling.",
+      assignedTo: { name: "Demo Manager" },
+      createdAt: "2026-01-15T10:00:00.000Z",
+    }],
+    total: 1,
+  } } }));
   await page.goto("http://127.0.0.1:5175/admin/");
   await page.getByLabel("Email address").fill(manager.email);
   await page.getByLabel("Password").fill("test-password");
@@ -80,4 +96,7 @@ test("management dashboard displays product and dealer performance reports", asy
   await expect(page.getByRole("heading", { name: "Top products by order value" })).toBeVisible();
   await expect(page.getByText("South Zone Dealer")).toBeVisible();
   await expect(page.getByText("Stone Facade Panel")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Customer enquiries & messages" })).toBeVisible();
+  await expect(page.getByText("+91 98765 43210")).toBeVisible();
+  await expect(page.getByText("Need quotation for 240 sq.ft. living room ceiling.")).toBeVisible();
 });

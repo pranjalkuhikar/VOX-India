@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuth, requireRoles } from "../auth/auth.middleware";
 import { User } from "../auth/user.model";
 import { Lead } from "../leads/lead.model";
+import { createNotifications } from "../notifications/notification.service";
 
 export const customerEnquiryRouter = Router();
 export const customerEnquirySchema = z.object({
@@ -25,6 +26,16 @@ customerEnquiryRouter.post("/", requireAuth, requireRoles("customer"), async (re
       source: "website", interest: parsed.data.productName, notes: parsed.data.message,
       assignedTo: assignee._id, createdBy: customer._id,
     });
+    const managers = await User.find({ isActive: true, role: { $in: ["manager", "admin"] } }).select("_id").lean();
+    const preview = parsed.data.message ? ` — "${parsed.data.message.slice(0, 120)}"` : "";
+    await createNotifications({
+      recipients: [assignee._id, ...managers.map(m => m._id)],
+      type: "lead_assigned",
+      title: `New enquiry from ${customer.name}`,
+      message: `${parsed.data.productName}${parsed.data.phone ? ` · ${parsed.data.phone}` : ""}${preview}`.slice(0, 500),
+      link: "/#leads",
+      entityId: lead._id,
+    }).catch(() => {});
     res.status(201).json({ data: { enquiryId: lead._id, message: "Your enquiry was sent to the VOX One team." } });
   } catch (error) { next(error); }
 });

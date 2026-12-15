@@ -27,6 +27,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
   const [revisionItems, setRevisionItems] = useState<DraftItem[]>([]);
   const [revisionReason, setRevisionReason] = useState("");
@@ -45,7 +46,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
   }, [session.token]);
 
   const load = useCallback(async () => {
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage(""); setErrorMsg("");
     try {
       const [quoteData, leadData, productData] = await Promise.all([
         request("/quotations?limit=50"),
@@ -56,7 +57,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
       setLeads(leadData.items || []);
       setProducts((productData.products || []).filter((product: ProductOption & { status?: string }) => product.pricePaise !== undefined));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not load quotations");
+      setErrorMsg(error instanceof Error ? error.message : "Could not load quotations");
     } finally { setBusy(false); }
   }, [request]);
 
@@ -74,7 +75,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
   }
 
   async function createQuotation(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage("");
+    event.preventDefault(); setBusy(true); setMessage(""); setErrorMsg("");
     try {
       await request("/quotations", {
         method: "POST",
@@ -89,7 +90,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
       setShowForm(false); setSelectedLead(""); setItems([{ productId: "", quantity: 1 }]);
       setTaxPercent("18"); setValidUntil(""); setNotes("");
       await load(); setMessage("Quotation created successfully.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not create quotation"); }
+    } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not create quotation"); }
     finally { setBusy(false); }
   }
 
@@ -103,19 +104,20 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
   async function saveRevision(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedQuotation) return;
-    setBusy(true); setMessage("");
+    setBusy(true); setMessage(""); setErrorMsg("");
     try {
       await request(`/quotations/${selectedQuotation._id}/revisions`, { method: "POST", body: JSON.stringify({ items: revisionItems, taxRateBps: Math.round(Number(revisionTax) * 100), reason: revisionReason }) });
       setSelectedQuotation(null); await load(); setMessage("New quotation revision saved as a draft.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save revision"); }
+    } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not save revision"); }
     finally { setBusy(false); }
   }
 
   async function updateStatus(quotation: Quotation, next: string) {
+    setErrorMsg("");
     try {
       await request(`/quotations/${quotation._id}/status`, { method: "PATCH", body: JSON.stringify({ status: next }) });
       await load(); setMessage(`Quotation ${quotation.quotationNumber} updated.`);
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not update quotation"); }
+    } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not update quotation"); }
   }
 
   return <section className="panel quotation-panel" id="quotations">
@@ -123,6 +125,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
       <div><p className="eyebrow">SALES DOCUMENTS</p><h2>Quotations</h2><p className="muted">Prepare a price proposal from your active product catalogue.</p></div>
       <div className="quotation-heading-actions"><span className="muted">{quotations.length} shown</span>{canCreate && <button onClick={() => setShowForm(value => !value)}>＋ New quotation</button>}</div>
     </div>
+    {errorMsg && <p className="workspace-error" role="alert">{errorMsg}</p>}
     {message && <p className="workspace-message" role="status">{message}</p>}
     {showForm && <form className="quotation-form" onSubmit={createQuotation}>
       <label>Customer lead<select required value={selectedLead} onChange={event => setSelectedLead(event.target.value)}><option value="">Choose a lead</option>{leads.map(lead => <option key={lead._id} value={lead._id}>{lead.customerName}{lead.company ? ` — ${lead.company}` : ""}</option>)}</select></label>

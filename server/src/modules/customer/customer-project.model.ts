@@ -4,7 +4,7 @@ const projectSchema = new mongoose.Schema({
   customer: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
   name: { type: String, required: true, trim: true, minlength: 2, maxlength: 120 },
   spaceType: { type: String, enum: ["living-room", "bedroom", "kitchen", "bathroom", "balcony", "facade", "other"], required: true },
-  coverage: { type: String, enum: ["floor", "walls"], required: true },
+  coverage: { type: String, enum: ["floor", "walls", "ceiling"], required: true },
   lengthM: { type: Number, required: true, min: 0.1, max: 100 },
   widthM: { type: Number, required: true, min: 0.1, max: 100 },
   heightM: { type: Number, required: true, min: 0.1, max: 20 },

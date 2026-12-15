@@ -8,8 +8,8 @@ import { customerProjectSchema } from "./customer-project.validation";
 export const customerProjectRouter = Router();
 customerProjectRouter.use(requireAuth, requireRoles("customer"));
 
-function estimateArea(input: { coverage: "floor" | "walls"; lengthM: number; widthM: number; heightM: number; wastagePercent: number }) {
-  const baseArea = input.coverage === "floor" ? input.lengthM * input.widthM : 2 * (input.lengthM + input.widthM) * input.heightM;
+function estimateArea(input: { coverage: "floor" | "walls" | "ceiling"; lengthM: number; widthM: number; heightM: number; wastagePercent: number }) {
+  const baseArea = input.coverage === "walls" ? 2 * (input.lengthM + input.widthM) * input.heightM : input.lengthM * input.widthM;
   return Number((baseArea * (1 + input.wastagePercent / 100)).toFixed(2));
 }
 

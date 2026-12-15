@@ -17,12 +17,14 @@ export default function ProductManager({ accessToken }: Props) {
   const [status, setStatus] = useState("draft");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const [created, setCreated] = useState<CreatedProduct | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setMessage("");
+    setErrorMsg("");
     setCreated(null);
     try {
       const payload = {
@@ -41,7 +43,7 @@ export default function ProductManager({ accessToken }: Props) {
       setName(""); setSku(""); setDescription(""); setMaterial(""); setFinish(""); setImageUrl(""); setPrice(""); setStatus("draft");
       setMessage("Product saved successfully.");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Something went wrong.");
+      setErrorMsg(error instanceof Error ? error.message : "Something went wrong.");
     } finally {
       setBusy(false);
     }
@@ -53,7 +55,7 @@ export default function ProductManager({ accessToken }: Props) {
     <form className="product-form" onSubmit={submit}>
       <label>Product name<input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required /></label>
       <label>SKU<input value={sku} onChange={(e) => setSku(e.target.value)} minLength={2} maxLength={40} required /></label>
-      <label>Category<select value={category} onChange={(e) => setCategory(e.target.value)}><option value="exterior-cladding">Exterior cladding</option><option value="interior-panels">Interior panels</option><option value="decking">Decking</option><option value="other">Other</option></select></label>
+      <label>Category<select value={category} onChange={(e) => setCategory(e.target.value)}><option value="false-ceilings">False ceilings & soffits</option><option value="exterior-cladding">Exterior cladding</option><option value="interior-panels">Interior panels</option><option value="decking">Decking</option><option value="other">Other</option></select></label>
       <label>Price (INR, optional)<input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
       <label>Material<input value={material} onChange={(e) => setMaterial(e.target.value)} maxLength={120} /></label>
       <label>Finish<input value={finish} onChange={(e) => setFinish(e.target.value)} maxLength={120} /></label>
@@ -62,6 +64,7 @@ export default function ProductManager({ accessToken }: Props) {
       <label>Visibility<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="draft">Draft</option><option value="active">Publish to customers</option></select></label>
       <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save product"}</button>
     </form>
+    {errorMsg && <p className="analytics-error" role="alert">{errorMsg}</p>}
     {message && <p className="provisioning-message" role="status">{message}</p>}
     {created && <div className="created-account"><b>{created.name}</b><span>{created.sku} · {created.status} · {created.slug}</span></div>}
   </section>;

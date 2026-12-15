@@ -13,8 +13,9 @@ describe("customer project planning", () => {
     expect(customerProjectSchema.safeParse({ name: "Room", spaceType: "other", coverage: "floor", lengthM: 0, widthM: 4, heightM: 3 }).success).toBe(false);
     expect(customerProjectSchema.safeParse({ name: "Room", spaceType: "other", coverage: "floor", lengthM: 4, widthM: 4, heightM: 3, productId: "bad" }).success).toBe(false);
   });
-  it("calculates floor and wall area including wastage", () => {
+  it("calculates floor, ceiling and wall area including wastage", () => {
     expect(estimateArea({ coverage: "floor", lengthM: 5, widthM: 4, heightM: 3, wastagePercent: 10 })).toBe(22);
+    expect(estimateArea({ coverage: "ceiling", lengthM: 5, widthM: 4, heightM: 3, wastagePercent: 10 })).toBe(22);
     expect(estimateArea({ coverage: "walls", lengthM: 5, widthM: 4, heightM: 3, wastagePercent: 10 })).toBe(59.4);
   });
 });

@@ -1,6 +1,6 @@
 import mongoose, { type InferSchemaType, type Model } from "mongoose";
 
-export const PRODUCT_CATEGORIES = ["exterior-cladding", "interior-panels", "decking", "other"] as const;
+export const PRODUCT_CATEGORIES = ["false-ceilings", "exterior-cladding", "interior-panels", "decking", "other"] as const;
 export const PRODUCT_STATUSES = ["draft", "active", "archived"] as const;
 
 const productSchema = new mongoose.Schema({

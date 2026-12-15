@@ -57,11 +57,11 @@ export default function OperationsConsole({ session }: Props) {
       setProducts(productData.data?.products ?? []);
       setInventory(inventoryData.items);
       setOrders(orderData.items);
-      if (!selectedDealer && dealerData.items[0]) setSelectedDealer(dealerData.items[0]._id);
-      if (!selectedProduct && productData.data?.products?.[0]) setSelectedProduct(productData.data.products[0]._id);
+      if (dealerData.items[0]) setSelectedDealer(current => current || dealerData.items[0]._id);
+      if (productData.data?.products?.[0]) setSelectedProduct(current => current || productData.data.products[0]._id);
     } catch (err) { setError(err instanceof Error ? err.message : "Could not load operations data."); }
     finally { setBusy(false); }
-  }, [request, selectedDealer, selectedProduct]);
+  }, [request]);
 
   useEffect(() => { void load(); }, [load]);
 

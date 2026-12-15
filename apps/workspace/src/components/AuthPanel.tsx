@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 
 export type AuthUser = { id: string; name: string; email: string; role: string };
 export type AuthSession = { token: string; user: AuthUser };
@@ -8,6 +9,7 @@ type Props = {
   allowedRoles: string[];
   allowRegistration?: boolean;
   initialOpen?: boolean;
+  inlineGate?: boolean;
   session?: AuthSession | null;
   onAuthenticated?: (session: AuthSession) => void;
   onSignedOut?: () => void;
@@ -22,7 +24,7 @@ async function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   return lockManager ? lockManager.request(refreshLock, task) : task();
 }
 
-export default function AuthPanel({ appName, allowedRoles, allowRegistration = false, initialOpen = false, session = null, onAuthenticated, onSignedOut }: Props) {
+export default function AuthPanel({ appName, allowedRoles, allowRegistration = false, initialOpen = false, inlineGate = false, session = null, onAuthenticated, onSignedOut }: Props) {
   const [open, setOpen] = useState(initialOpen);
   const [mode, setMode] = useState<AuthMode>("login");
   const [name, setName] = useState("");
@@ -33,30 +35,36 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
   const allowedRoleKey = allowedRoles.join("|");
   const clientId = appName.toLowerCase().includes("management") ? "management" : appName.toLowerCase().includes("employee") ? "workspace" : "customer";
   const activeUser = session?.user ?? user;
   const activeToken = session?.token ?? token;
+  const onAuthRef = useRef(onAuthenticated);
+  const onSignOutRef = useRef(onSignedOut);
+  const restoredOnceRef = useRef(false);
+  onAuthRef.current = onAuthenticated;
+  onSignOutRef.current = onSignedOut;
 
   const restoreSession = useCallback(async () => {
     try {
       const response = await withRefreshLock(() => fetch(`${API_URL}/api/v1/auth/refresh`, { method: "POST", credentials: "include", headers: { "X-VOX-Client": clientId } }));
       if (!response.ok) {
-        if (response.status === 401) { setToken(null); setUser(null); onSignedOut?.(); }
+        if (response.status === 401) { setToken(null); setUser(null); onSignOutRef.current?.(); }
         return;
       }
       const result = (await response.json()) as AuthResult;
       if (!result.data || !allowedRoleKey.split("|").includes(result.data.user.role)) {
-        setToken(null); setUser(null); onSignedOut?.();
+        setToken(null); setUser(null); onSignOutRef.current?.();
         await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: { "X-VOX-Client": clientId } });
         return;
       }
       const next = { token: result.data.accessToken, user: result.data.user };
-      setToken(next.token); setUser(next.user); onAuthenticated?.(next);
+      setToken(next.token); setUser(next.user); onAuthRef.current?.(next);
     } catch {
       // A network failure should not erase an otherwise active in-memory session.
     }
-  }, [allowedRoleKey, clientId, onAuthenticated, onSignedOut]);
+  }, [allowedRoleKey, clientId]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -64,8 +72,11 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     if (incomingToken) {
       setResetToken(incomingToken); setMode("reset"); setOpen(true);
     }
-    if (!session) void restoreSession();
-  }, [!session, restoreSession]);
+    if (!session && !restoredOnceRef.current) {
+      restoredOnceRef.current = true;
+      void restoreSession();
+    }
+  }, [session, restoreSession]);
 
   useEffect(() => {
     if (!activeToken) return;
@@ -74,7 +85,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
   }, [activeToken, restoreSession]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setMessage("");
+    event.preventDefault(); setBusy(true); setMessage(""); setErrorMsg("");
     try {
       if (mode === "forgot") {
         const response = await fetch(`${API_URL}/api/v1/auth/password-reset/request`, {
@@ -118,7 +129,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       setToken(next.token); setUser(next.user); setPassword(""); setMessage("Your account is verified.");
       onAuthenticated?.(next); setOpen(false);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Something went wrong.");
+      setErrorMsg(error instanceof Error ? error.message : "Something went wrong.");
     } finally { setBusy(false); }
   }
 
@@ -135,29 +146,36 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     }
   }
 
+  const panelContent = (
+    <>
+      <section className="auth-panel" aria-label={appName + " account"}>
+        <div className="auth-panel-head"><div><small>VOX ONE · {appName.toUpperCase()}</small><h3>{activeUser ? "Your account" : mode === "register" ? "Create an account" : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h3></div>
+          {!inlineGate && <button className="auth-close" type="button" onClick={() => setOpen(false)} aria-label="Close">×</button>}</div>
+        {activeUser && mode !== "reset" ? <>
+          <p className="auth-user-name">{activeUser.name}</p><p className="auth-user-meta">{activeUser.email} · {activeUser.role}</p>
+          <p className="auth-note">Your session is protected by a secure, HttpOnly refresh cookie.</p>
+          <button type="button" className="auth-submit" disabled={busy} onClick={() => void signOut(false)}>Sign out</button>
+          <button type="button" className="auth-switch" disabled={busy} onClick={() => void signOut(true)}>Sign out on all devices</button>
+        </> : <form onSubmit={submit}>
+          {mode === "register" && <label>Full name<input value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={80} required autoComplete="name"/></label>}
+          {mode !== "reset" && <label>Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email"/></label>}
+          {(mode === "login" || mode === "register" || mode === "reset") && <label>{mode === "reset" ? "New password" : "Password"}<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={mode === "login" ? 1 : 12} maxLength={128} required autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>}
+          <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "register" ? "Create account" : mode === "forgot" ? "Send reset link" : "Change password"}</button>
+          {mode === "login" && <button className="auth-switch" type="button" onClick={() => { setMode("forgot"); setMessage(""); setErrorMsg(""); }}>Forgot password?</button>}
+          {allowRegistration && mode === "login" && <button className="auth-switch" type="button" onClick={() => { setMode("register"); setMessage(""); setErrorMsg(""); }}>New to VOX One? Create an account</button>}
+          {mode !== "login" && mode !== "reset" && <button className="auth-switch" type="button" onClick={() => { setMode("login"); setMessage(""); setErrorMsg(""); }}>Back to sign in</button>}
+          {mode === "reset" && <p className="auth-note">This one-time link expires after 30 minutes.</p>}
+        </form>}
+        {errorMsg && <p className="auth-message auth-message--error" role="alert">{errorMsg}</p>}
+        {message && <p className="auth-message" role="status">{message}</p>}
+      </section>
+      {!inlineGate && <button className="auth-backdrop" type="button" aria-label="Close account panel" onClick={() => setOpen(false)}/>}
+    </>
+  );
+
   return <>
-    <button className="auth-trigger" type="button" onClick={() => setOpen(!open)}>{activeUser ? activeUser.name : "Sign in"}</button>
-    {open && <section className="auth-panel" aria-label={appName + " account"}>
-      <div className="auth-panel-head"><div><small>VOX ONE · {appName.toUpperCase()}</small><h3>{activeUser ? "Your account" : mode === "register" ? "Create an account" : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h3></div>
-        <button className="auth-close" type="button" onClick={() => setOpen(false)} aria-label="Close">×</button></div>
-      {activeUser && mode !== "reset" ? <>
-        <p className="auth-user-name">{activeUser.name}</p><p className="auth-user-meta">{activeUser.email} · {activeUser.role}</p>
-        <p className="auth-note">Your session is protected by a secure, HttpOnly refresh cookie.</p>
-        <button type="button" className="auth-submit" disabled={busy} onClick={() => void signOut(false)}>Sign out</button>
-        <button type="button" className="auth-switch" disabled={busy} onClick={() => void signOut(true)}>Sign out on all devices</button>
-      </> : <form onSubmit={submit}>
-        {mode === "register" && <label>Full name<input value={name} onChange={e => setName(e.target.value)} minLength={2} maxLength={80} required autoComplete="name"/></label>}
-        {mode !== "reset" && <label>Email address<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email"/></label>}
-        {(mode === "login" || mode === "register" || mode === "reset") && <label>{mode === "reset" ? "New password" : "Password"}<input type="password" value={password} onChange={e => setPassword(e.target.value)} minLength={mode === "login" ? 1 : 12} maxLength={128} required autoComplete={mode === "login" ? "current-password" : "new-password"}/></label>}
-        <button className="auth-submit" type="submit" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : mode === "register" ? "Create account" : mode === "forgot" ? "Send reset link" : "Change password"}</button>
-        {mode === "login" && <button className="auth-switch" type="button" onClick={() => { setMode("forgot"); setMessage(""); }}>Forgot password?</button>}
-        {allowRegistration && mode === "login" && <button className="auth-switch" type="button" onClick={() => { setMode("register"); setMessage(""); }}>New to VOX One? Create an account</button>}
-        {mode !== "login" && mode !== "reset" && <button className="auth-switch" type="button" onClick={() => { setMode("login"); setMessage(""); }}>Back to sign in</button>}
-        {mode === "reset" && <p className="auth-note">This one-time link expires after 30 minutes.</p>}
-      </form>}
-      {message && <p className="auth-message" role="status">{message}</p>}
-    </section>}
-    {open && <button className="auth-backdrop" type="button" aria-label="Close account panel" onClick={() => setOpen(false)}/>}
+    {!inlineGate && <button className="auth-trigger" type="button" onClick={() => setOpen(!open)}>{activeUser ? activeUser.name : "Sign in"}</button>}
+    {inlineGate ? panelContent : open ? createPortal(panelContent, document.body) : null}
     {activeToken && <span className="auth-live" aria-live="polite">Signed in</span>}
   </>;
 }
