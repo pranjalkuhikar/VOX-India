@@ -66,6 +66,13 @@ Requires an access token. Revokes all refresh sessions for the current user, inc
 
 Requires a valid access token. Returns the current active account without its password hash.
 
+
+## Manage active devices
+
+`GET /sessions` requires the current access token and returns only the signed-in user's active, unexpired sessions. Each item includes a safe session ID, user-agent, IP address, creation time, last activity, expiry, and a `current` marker for the access token's session. Refresh-token hashes and secrets are never returned.
+
+`DELETE /sessions/:sessionId` requires the current access token and revokes only an active session owned by the signed-in user. Invalid IDs return `400`; missing, expired, revoked, or another user's session returns the same `404` response. Revoking the current device also invalidates its access token immediately; the client should clear its local authenticated state. Other devices are rejected on their next protected API request.
+
 ## Request a password reset
 
 `POST /password-reset/request`
