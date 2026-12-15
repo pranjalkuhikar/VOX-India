@@ -36,8 +36,15 @@ describe("dealer, inventory and order API integration", () => {
     await mongoose.connect(mongo.getUri());
   }, 120_000);
 
+  beforeEach(async () => {
+    await User.create([
+      { _id: managerId, name: "Integration Manager", email: "manager@integration.test", passwordHash: "not-used", role: "manager", isActive: true },
+      { _id: salesId, name: "Integration Sales", email: "sales@integration.test", passwordHash: "not-used", role: "sales", isActive: true },
+    ]);
+  });
+
   afterEach(async () => {
-    await Promise.all([Dealer.deleteMany({}), Inventory.deleteMany({}), Order.deleteMany({}), Product.deleteMany({})]);
+    await Promise.all([Dealer.deleteMany({}), Inventory.deleteMany({}), Order.deleteMany({}), Product.deleteMany({}), User.deleteMany({})]);
   });
 
   afterAll(async () => {
@@ -45,7 +52,18 @@ describe("dealer, inventory and order API integration", () => {
     await mongo.stop();
   });
 
-  it("rejects disabled accounts even when their JWT has not expired", async () => {\n    const disabledId = new mongoose.Types.ObjectId();\n    await User.create({ _id: disabledId, name: "Disabled Manager", email: "disabled@integration.test", passwordHash: "not-used", role: "manager", isActive: false });\n    const disabledToken = jwt.sign({ role: "manager" }, env.JWT_ACCESS_SECRET, {\n      subject: disabledId.toString(), issuer: "vox-one-api", audience: "vox-one-apps", expiresIn: "10m",\n    });\n    const response = await request(app).get("/api/v1/dealers").set(auth(disabledToken));\n    expect(response.status).toBe(401);\n    expect(response.body.error.code).toBe("ACCOUNT_UNAVAILABLE");\n  });\n\n  it("requires authentication and enforces manager-only dealer creation", async () => {
+  it("rejects disabled accounts even when their JWT has not expired", async () => {
+    const disabledId = new mongoose.Types.ObjectId();
+    await User.create({ _id: disabledId, name: "Disabled Manager", email: "disabled@integration.test", passwordHash: "not-used", role: "manager", isActive: false });
+    const disabledToken = jwt.sign({ role: "manager" }, env.JWT_ACCESS_SECRET, {
+      subject: disabledId.toString(), issuer: "vox-one-api", audience: "vox-one-apps", expiresIn: "10m",
+    });
+    const response = await request(app).get("/api/v1/dealers").set(auth(disabledToken));
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("ACCOUNT_UNAVAILABLE");
+  });
+
+  it("requires authentication and enforces manager-only dealer creation", async () => {
     const anonymous = await request(app).get("/api/v1/dealers");
     expect(anonymous.status).toBe(401);
 
