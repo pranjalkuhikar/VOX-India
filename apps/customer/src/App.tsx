@@ -32,6 +32,11 @@ export default function App() {
   const [activeCategory, setActiveCategory] = useState("");
   const [catalogueError, setCatalogueError] = useState("");
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [enquiryPhone, setEnquiryPhone] = useState("");
+  const [enquiryMessage, setEnquiryMessage] = useState("");
+  const [enquiryStatus, setEnquiryStatus] = useState("");
+  const [enquiryBusy, setEnquiryBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +69,24 @@ export default function App() {
 
   const showDemoCollections = !loading && products.length === 0 && !activeQuery;
 
+  async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!session || !selectedProduct) { setEnquiryStatus("Please sign in before sending an enquiry."); return; }
+    setEnquiryBusy(true); setEnquiryStatus("");
+    try {
+      const response = await fetch(API_URL + "/api/v1/customer/enquiries", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.token },
+        body: JSON.stringify({ productName: selectedProduct.name, phone: enquiryPhone, message: enquiryMessage }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message || "Could not send your enquiry.");
+      setEnquiryStatus(result.data?.message || "Your enquiry was sent.");
+      setEnquiryPhone(""); setEnquiryMessage("");
+    } catch (error) { setEnquiryStatus(error instanceof Error ? error.message : "Could not send your enquiry."); }
+    finally { setEnquiryBusy(false); }
+  }
+
   return <main className="shell customer">
     <nav className="nav"><a className="brand" href="/">VOX<span>ONE</span></a><div className="navlinks"><a href="#collections">Collections</a><a href="#projects">My projects</a><a href="#contact">Contact</a></div><AuthPanel appName="Customer" allowedRoles={["customer"]} allowRegistration onAuthenticated={setSession} onSignedOut={() => setSession(null)} /></nav>
     <section className="hero"><p className="eyebrow">MATERIALS FOR BETTER SPACES</p><h1>Make room for<br/><em>your vision.</em></h1><p className="sub">Discover surfaces, explore possibilities and plan your next project with VOX One.</p><div className="actions"><a className="primary-link" href="#collections">Explore products</a><a href="#projects">Plan a project ↗</a></div><div className="hero-note">DESIGN STARTS WITH THE RIGHT MATERIAL.</div></section>
@@ -79,12 +102,31 @@ export default function App() {
           <h3>{product.name}</h3><p>{product.description}</p>
           <p className="product-meta">{product.material || product.category.replaceAll("-", " ")}{product.finish ? ` · ${product.finish}` : ""}</p>
           {typeof product.pricePaise === "number" && <p className="product-price">{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:2}).format(product.pricePaise/100)}</p>}
-          <a href={`#product-${product.slug}`}>View product details ↗</a>
+          <button type="button" className="product-detail-button" onClick={() => { setSelectedProduct(product); setEnquiryStatus(""); }}>View product details ↗</button>
         </article>)}
         {showDemoCollections && collections.map((item, i) => <article className="collection" key={item.name}><div className={"swatch swatch"+i}><span>0{i+1}</span></div><h3>{item.name}</h3><p>{item.detail}</p><a href="#contact">{item.tag} ↗</a></article>)}
       </div>
       {showDemoCollections && <p className="catalogue-footnote">These are sample collection categories. Published products will appear here when added by an administrator.</p>}
     </section>
+    {selectedProduct && <div className="product-detail-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setSelectedProduct(null); }}>
+      <section className="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="product-detail-title">
+        <div className="product-detail-head"><div><p className="eyebrow">PRODUCT DETAILS</p><h2 id="product-detail-title">{selectedProduct.name}</h2></div><button type="button" className="product-detail-close" onClick={() => setSelectedProduct(null)} aria-label="Close product details">×</button></div>
+        {selectedProduct.images?.[0] && <img className="product-detail-image" src={selectedProduct.images[0]} alt={selectedProduct.name}/>}
+        <p>{selectedProduct.description}</p>
+        <p className="product-meta">{selectedProduct.sku} · {selectedProduct.material || selectedProduct.category.replaceAll("-", " ")}{selectedProduct.finish ? " · " + selectedProduct.finish : ""}</p>
+        {typeof selectedProduct.pricePaise === "number" && <p className="product-price">{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(selectedProduct.pricePaise/100)}</p>}
+        <div className="product-enquiry">
+          <h3>Ask our team about this product</h3>
+          {!session && <p className="catalogue-state">Please sign in with your customer account before sending an enquiry.</p>}
+          <form onSubmit={submitEnquiry}>
+            <label>Phone (optional)<input value={enquiryPhone} onChange={event => setEnquiryPhone(event.target.value)} maxLength={25}/></label>
+            <label>Your question<textarea value={enquiryMessage} onChange={event => setEnquiryMessage(event.target.value)} maxLength={2000} rows={3} placeholder="Tell us about your project or what you would like to know."/></label>
+            <button type="submit" disabled={enquiryBusy || !session}>{enquiryBusy ? "Sending…" : "Send enquiry"}</button>
+          </form>
+          {enquiryStatus && <p className="catalogue-state" role="status">{enquiryStatus}</p>}
+        </div>
+      </section>
+    </div>}
     {session && <CustomerQuotations session={session} />}
     <section id="projects" className="callout"><div><p className="eyebrow">YOUR SPACE, YOUR WAY</p><h2>Have a project in mind?</h2><p>Save ideas, estimate materials and send an enquiry to the team.</p></div><button>Start a project ↗</button></section>
     <footer id="contact">VOX ONE <span>Independent product concept · Not an official VOX India service</span></footer>
