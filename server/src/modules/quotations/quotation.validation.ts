@@ -21,3 +21,14 @@ export const quotationQuerySchema = z.object({
 export const updateQuotationStatusSchema = z.object({
   status: z.enum(["sent", "accepted", "rejected", "expired"]),
 });
+
+export const reviseQuotationSchema = z.object({
+  items: z.array(z.object({
+    productId: objectId,
+    quantity: z.number().int().min(1).max(10000),
+  })).min(1).max(100),
+  taxRateBps: z.number().int().min(0).max(10000).optional(),
+  validUntil: z.string().datetime().optional().nullable(),
+  notes: z.string().trim().max(2000).optional(),
+  reason: z.string().trim().min(3).max(500),
+});
