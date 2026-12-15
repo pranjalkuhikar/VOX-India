@@ -8,7 +8,10 @@ type InventoryRow = { _id: string; product: Product; quantityOnHand: number; reo
 type Order = { _id: string; createdAt?: string; orderNumber: string; dealer: Dealer; items: { sku: string; productName: string; quantity: number; lineTotalPaise: number }[]; subtotalPaise: number; status: string; trackingReference?: string; expectedDeliveryAt?: string };
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
-const orderStatuses = ["placed", "confirmed", "processing", "dispatched", "delivered", "cancelled"];
+const orderTransitions: Record<string, string[]> = {
+  placed: ["confirmed", "cancelled"], confirmed: ["processing", "cancelled"],
+  processing: ["dispatched", "cancelled"], dispatched: ["delivered"], delivered: [], cancelled: [],
+};
 
 export default function OperationsConsole({ session }: Props) {
   const [tab, setTab] = useState<"orders" | "dealers" | "inventory">("orders");
@@ -134,7 +137,7 @@ export default function OperationsConsole({ session }: Props) {
       </form>
       <p className="operations-hint">Orders need an active dealer, a published product and enough inventory. Stock is reserved when the order is created and returned if the order is cancelled.</p>
       <div className="operations-table-wrap"><table className="operations-table"><thead><tr><th>Order</th><th>Dealer</th><th>Items</th><th>Value</th><th>Status</th><th>Update</th></tr></thead><tbody>
-        {orders.map(order => <tr key={order._id}><td><b>{order.orderNumber}</b><small>{new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN")}</small></td><td>{order.dealer?.name || "—"}</td><td>{order.items.map(i => `${i.productName} × ${i.quantity}`).join(", ")}</td><td>{money(order.subtotalPaise)}</td><td><span className="operations-status">{order.status}</span></td><td>{canAdjust && !["delivered", "cancelled"].includes(order.status) ? <select aria-label={`Update ${order.orderNumber}`} value={order.status} disabled={busy} onChange={e => void changeOrder(order, e.target.value)}>{orderStatuses.map(s => <option key={s} value={s}>{s}</option>)}</select> : "—"}</td></tr>)}
+        {orders.map(order => <tr key={order._id}><td><b>{order.orderNumber}</b><small>{new Date(order.createdAt || Date.now()).toLocaleDateString("en-IN")}</small></td><td>{order.dealer?.name || "—"}</td><td>{order.items.map(i => `${i.productName} × ${i.quantity}`).join(", ")}</td><td>{money(order.subtotalPaise)}</td><td><span className="operations-status">{order.status}</span></td><td>{canAdjust && !["delivered", "cancelled"].includes(order.status) ? <select aria-label={`Update ${order.orderNumber}`} value={order.status} disabled={busy} onChange={e => void changeOrder(order, e.target.value)}>{[order.status, ...(orderTransitions[order.status] || [])].map(s => <option key={s} value={s}>{s}</option>)}</select> : "—"}</td></tr>)}
       </tbody></table>{orders.length === 0 && <p className="operations-empty">No orders yet.</p>}</div>
     </>}
     {tab === "dealers" && <>
