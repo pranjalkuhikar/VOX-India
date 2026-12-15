@@ -33,6 +33,7 @@ test("customer can view a product, send an enquiry and save a material estimate"
   await page.getByLabel("Your question").fill("Please share available samples.");
   await page.getByRole("button", { name: "Send enquiry" }).click();
   await expect(page.getByText("Your enquiry was sent to the VOX One team.")).toBeVisible();
+  await page.getByRole("button", { name: "Close product details" }).click();
 
   await page.getByLabel("Project name").fill("Living room renovation");
   await page.getByRole("button", { name: "Save project" }).click();
