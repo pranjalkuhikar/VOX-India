@@ -20,8 +20,7 @@ inventoryRouter.get("/", async (req, res, next) => {
     const { q, lowStock, page, limit } = parsed.data;
     const filter: Record<string, unknown> = {};
     if (q) {
-      const escaped = q.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    const { q, lowStock, page, limit } = parsed.data;
-    const filter: Record<string, unknown> = {};");
+      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const products = await Product.find({ $or: ["name", "sku", "category"].map(field => ({
         [field]: { $regex: escaped, $options: "i" },
       })) }).select("_id").lean();
@@ -29,13 +28,12 @@ inventoryRouter.get("/", async (req, res, next) => {
     }
     if (lowStock === "true") filter.$expr = { $lte: ["$quantityOnHand", "$reorderLevel"] };
     if (lowStock === "false") filter.$expr = { $gt: ["$quantityOnHand", "$reorderLevel"] };
-    const items = await Inventory.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit)
-      .populate({ path: "product", select: "name sku category status", match: q ? {
-        $or: ["name", "sku", "category"].map(field => ({ [field]: { $regex: q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } })),
-      } : {} }).lean();
-    const visible = items.filter(item => item.product);
-    const total = await Inventory.countDocuments(filter);
-    res.json({ data: { items: visible, page, pageSize: limit, total } });
+    const [items, total] = await Promise.all([
+      Inventory.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit)
+        .populate("product", "name sku category status").lean(),
+      Inventory.countDocuments(filter),
+    ]);
+    res.json({ data: { items, page, pageSize: limit, total } });
   } catch (error) { next(error); }
 });
 
