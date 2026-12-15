@@ -50,7 +50,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
       ]);
       setQuotations(quoteData.items || []);
       setLeads(leadData.items || []);
-      setProducts((productData.items || []).filter((product: ProductOption & { status?: string }) => product.pricePaise !== undefined));
+      setProducts((productData.products || []).filter((product: ProductOption & { status?: string }) => product.pricePaise !== undefined));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not load quotations");
     } finally { setBusy(false); }
