@@ -62,3 +62,34 @@ router.get("/management-only", requireAuth, requireRoles("admin", "manager"), ha
 ```
 
 The role must come from the verified server-signed token, never from request body or query parameters.
+
+## Provision an employee or manager
+
+Only an authenticated administrator can create team accounts:
+
+`POST /api/v1/auth/users`
+
+Required header: `Authorization: Bearer <admin-access-token>`
+
+```json
+{
+  "name": "Team Member",
+  "email": "team.member@example.com",
+  "password": "use-a-unique-password-at-least-12-chars",
+  "role": "sales"
+}
+```
+
+Allowed roles: `sales`, `operations`, `dealer`, `manager`, `admin`. The endpoint returns a safe user profile and never returns the password hash.
+
+## Create the first administrator
+
+The first administrator must be bootstrapped by an operator with direct access to the server environment and database. Set these environment variables securely, then run:
+
+`npm run bootstrap:admin --workspace @vox/server`
+
+- `VOX_BOOTSTRAP_ADMIN_NAME`
+- `VOX_BOOTSTRAP_ADMIN_EMAIL`
+- `VOX_BOOTSTRAP_ADMIN_PASSWORD` (minimum 16 characters)
+
+The script refuses to run if an admin already exists. Do not commit these values or put them in source control. After the first admin is created, use the protected provisioning endpoint for additional team accounts.
