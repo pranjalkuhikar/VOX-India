@@ -63,7 +63,12 @@ analyticsRouter.get("/overview", async (req, res, next) => {
       Quotation.countDocuments({ status: "sent" }),
       Quotation.aggregate([{ $match: { ...decisionDate, status: "accepted" } }, { $group: { _id: null, valuePaise: { $sum: "$totalPaise" } } }]),
       Quotation.aggregate([{ $match: { status: "sent" } }, { $group: { _id: null, valuePaise: { $sum: "$totalPaise" } } }]),
-      Order.aggregate([
+      Quotation.aggregate([
+        { $match: { ...decisionDate, status: "accepted" } },
+        { $lookup: { from: "leads", localField: "lead", foreignField: "_id", as: "lead" } },
+        { $unwind: "$lead" },
+        { $group: { _id: "$lead.assignedTo", acceptedValuePaise: { $sum: "$totalPaise" }, acceptedQuotes: { $sum: 1 } } },
+      ]),      Order.aggregate([
         { $match: { createdAt: { $gte: from, $lt: endExclusive }, status: { $ne: "cancelled" } } },
         { $unwind: "$items" },
         { $group: { _id: { product: "$items.product", sku: "$items.sku", name: "$items.productName" },
@@ -80,12 +85,7 @@ analyticsRouter.get("/overview", async (req, res, next) => {
           code: "$dealer.code", orders: 1, revenuePaise: 1 } },
         { $sort: { revenuePaise: -1 } }, { $limit: 20 },
       ]),
-      Quotation.aggregate([
-        { $match: { ...decisionDate, status: "accepted" } },
-        { $lookup: { from: "leads", localField: "lead", foreignField: "_id", as: "lead" } },
-        { $unwind: "$lead" },
-        { $group: { _id: "$lead.assignedTo", acceptedValuePaise: { $sum: "$totalPaise" }, acceptedQuotes: { $sum: 1 } } },
-      ]),
+
     ]);
 
     const employeeMap = new Map(employeeAccepted.map((item: { _id: unknown; acceptedValuePaise: number; acceptedQuotes: number }) => [String(item._id), item]));
