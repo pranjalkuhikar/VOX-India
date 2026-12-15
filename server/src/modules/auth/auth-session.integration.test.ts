@@ -1,0 +1,117 @@
+import { createHash, randomBytes } from "node:crypto";
+import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import request from "supertest";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { app } from "../../app";
+import { AuthSession } from "./auth-session.model";
+import { User } from "./user.model";
+
+let mongo: MongoMemoryServer;
+const base = "/api/v1/auth";
+const getCookie = (response: { headers: Record<string, string | string[] | undefined> }) => {
+  const header = response.headers["set-cookie"];
+  const first = Array.isArray(header) ? header[0] : header;
+  return first?.split(";")[0] ?? "";
+};
+const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+
+describe("secure authentication sessions", () => {
+  beforeAll(async () => {
+    mongo = await MongoMemoryServer.create();
+    await mongoose.connect(mongo.getUri());
+  }, 120_000);
+
+  beforeEach(async () => {
+    await Promise.all([AuthSession.deleteMany({}), User.deleteMany({})]);
+  });
+
+  afterEach(async () => {
+    await Promise.all([AuthSession.deleteMany({}), User.deleteMany({})]);
+  });
+
+  afterAll(async () => {
+    await mongoose.disconnect();
+    await mongo.stop();
+  });
+
+  it("creates an HttpOnly refresh cookie and rotates it while preserving access", async () => {
+    const registered = await request(app).post(base + "/register").send({
+      name: "Session Customer", email: "session@example.com", password: "a-very-long-password-123",
+    });
+    expect(registered.status).toBe(201);
+    expect(registered.headers["set-cookie"]?.[0]).toContain("HttpOnly");
+    expect(registered.headers["set-cookie"]?.[0]).toContain("Path=/api/v1/auth");
+    const firstCookie = getCookie(registered);
+    expect(firstCookie).toMatch(/^vox_refresh=/);
+    expect(registered.body.data.accessToken).toBeTruthy();
+
+    const rotated = await request(app).post(base + "/refresh").set("Cookie", firstCookie);
+    expect(rotated.status).toBe(200);
+    expect(rotated.body.data.accessToken).toBeTruthy();
+    const secondCookie = getCookie(rotated);
+    expect(secondCookie).toMatch(/^vox_refresh=/);
+    expect(secondCookie).not.toBe(firstCookie);
+
+    const me = await request(app).get(base + "/me").set("Authorization", `Bearer ${rotated.body.data.accessToken}`);
+    expect(me.status).toBe(200);
+    expect(me.body.data.user.email).toBe("session@example.com");
+  });
+
+  it("detects reuse of a rotated refresh token and revokes the session", async () => {
+    const registered = await request(app).post(base + "/register").send({
+      name: "Reuse Customer", email: "reuse@example.com", password: "a-very-long-password-123",
+    });
+    const originalCookie = getCookie(registered);
+    const rotated = await request(app).post(base + "/refresh").set("Cookie", originalCookie);
+    expect(rotated.status).toBe(200);
+
+    const replay = await request(app).post(base + "/refresh").set("Cookie", originalCookie);
+    expect(replay.status).toBe(401);
+    const accessAfterReplay = await request(app).get(base + "/me")
+      .set("Authorization", `Bearer ${rotated.body.data.accessToken}`);
+    expect(accessAfterReplay.status).toBe(401);
+  });
+
+  it("revokes the current access and refresh session on logout", async () => {
+    const registered = await request(app).post(base + "/register").send({
+      name: "Logout Customer", email: "logout@example.com", password: "a-very-long-password-123",
+    });
+    const logout = await request(app).post(base + "/logout").set("Cookie", getCookie(registered));
+    expect(logout.status).toBe(200);
+    const me = await request(app).get(base + "/me")
+      .set("Authorization", `Bearer ${registered.body.data.accessToken}`);
+    expect(me.status).toBe(401);
+  });
+
+  it("revokes every active session after a password reset", async () => {
+    const passwordHash = await bcrypt.hash("old-password-12345", 12);
+    const secret = randomBytes(32).toString("base64url");
+    const user = await User.create({
+      name: "Reset Customer", email: "reset@example.com", passwordHash, role: "customer",
+      passwordResetTokenHash: hash("one-time-reset-token-value-123456789"),
+      passwordResetExpiresAt: new Date(Date.now() + 30 * 60 * 1000),
+    });
+    const session = await AuthSession.create({
+      user: user._id, tokenHash: hash(secret), expiresAt: new Date(Date.now() + 30 * 86400000),
+    });
+
+    const reset = await request(app).post(base + "/password-reset/confirm").send({
+      token: "one-time-reset-token-value-123456789", password: "new-password-123456",
+    });
+    expect(reset.status).toBe(200);
+    const updated = await User.findById(user._id).select("+passwordHash");
+    expect(await bcrypt.compare("new-password-123456", updated!.passwordHash)).toBe(true);
+    const revoked = await AuthSession.findById(session._id);
+    expect(revoked?.revokedAt).toBeTruthy();
+    expect(updated?.passwordResetTokenHash).toBeUndefined();
+  });
+
+  it("returns the same password-reset response for an unknown email", async () => {
+    const response = await request(app).post(base + "/password-reset/request")
+      .send({ email: "nobody@example.com" });
+    expect(response.status).toBe(200);
+    expect(response.body.data.message).toContain("If an account exists");
+  });
+});
