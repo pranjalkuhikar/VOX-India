@@ -1,23 +1,28 @@
 import { useState, type FormEvent } from "react";
 
-type User = { id: string; name: string; email: string; role: string };
-type AuthResult = { data?: { accessToken: string; user: User }; error?: { message?: string } };
+export type AuthUser = { id: string; name: string; email: string; role: string };
+export type AuthSession = { token: string; user: AuthUser };
+type AuthResult = { data?: { accessToken: string; user: AuthUser }; error?: { message?: string } };
+type CurrentUserResult = { data?: { user: AuthUser }; error?: { message?: string } };
 
 type Props = {
   appName: string;
   allowedRoles: string[];
   allowRegistration?: boolean;
+  initialOpen?: boolean;
+  onAuthenticated?: (session: AuthSession) => void;
+  onSignedOut?: () => void;
 };
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
 
-export default function AuthPanel({ appName, allowedRoles, allowRegistration = false }: Props) {
-  const [open, setOpen] = useState(false);
+export default function AuthPanel({ appName, allowedRoles, allowRegistration = false, initialOpen = false, onAuthenticated, onSignedOut }: Props) {
+  const [open, setOpen] = useState(initialOpen);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -33,16 +38,22 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
         body: JSON.stringify(mode === "register" ? { name, email, password } : { email, password }),
       });
       const result = (await response.json()) as AuthResult;
-      if (!response.ok || !result.data) {
-        throw new Error(result.error?.message || "Unable to sign in. Please try again.");
-      }
-      if (!allowedRoles.includes(result.data.user.role)) {
-        throw new Error("This account does not have access to this workspace.");
-      }
-      setToken(result.data.accessToken);
-      setUser(result.data.user);
+      if (!response.ok || !result.data) throw new Error(result.error?.message || "Unable to sign in. Please try again.");
+      if (!allowedRoles.includes(result.data.user.role)) throw new Error("This account does not have access to this workspace.");
+
+      const meResponse = await fetch(`${API_URL}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${result.data.accessToken}` },
+      });
+      const meResult = (await meResponse.json()) as CurrentUserResult;
+      if (!meResponse.ok || !meResult.data?.user) throw new Error(meResult.error?.message || "Could not verify your account.");
+      if (!allowedRoles.includes(meResult.data.user.role)) throw new Error("This account does not have access to this workspace.");
+
+      const session = { token: result.data.accessToken, user: meResult.data.user };
+      setToken(session.token);
+      setUser(session.user);
       setPassword("");
-      setMessage("You are signed in.");
+      setMessage("Your account is verified.");
+      onAuthenticated?.(session);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong.");
     } finally {
@@ -54,6 +65,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     setToken(null);
     setUser(null);
     setMessage("You have signed out.");
+    onSignedOut?.();
   }
 
   return <>
@@ -67,7 +79,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       </div>
       {user ? <>
         <p className="auth-user-name">{user.name}</p><p className="auth-user-meta">{user.email} · {user.role}</p>
-        <p className="auth-note">Your access token is held in memory for this browser session.</p>
+        <p className="auth-note">Your access token stays in memory and is cleared when you sign out or refresh.</p>
         <button type="button" className="auth-submit" onClick={signOut}>Sign out</button>
       </> : <form onSubmit={submit}>
         {mode === "register" && <label>Full name<input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={80} required autoComplete="name" /></label>}
