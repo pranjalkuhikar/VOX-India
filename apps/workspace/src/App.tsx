@@ -119,7 +119,7 @@ export default function App() {
         {busy ? <p className="muted">Loading leads…</p> : leads.length === 0 ? <div className="empty-state"><b>No leads found</b><p>Create your first lead or change the filters.</p></div> :
           <div className="lead-list">{leads.map(lead=><article className="lead-row" key={lead._id}>
             <div><b>{lead.customerName}</b><small>{[lead.company,lead.email,lead.phone].filter(Boolean).join(" · ") || "No contact details"}</small><small>{lead.interest || "No product interest"} · {lead.priority} priority</small></div>
-            <div className="lead-actions"><select aria-label={`Status for ${lead.customerName}`} value={lead.status} onChange={e=>void updateStatus(lead._id,e.target.value)}>{statuses.map(item=><option key={item} value={item}>{item}</option>)}</select><button className="text-button" onClick={()=>void addActivity(lead)}>＋ Note</button></div>
+            <div className="lead-actions"><select aria-label={`Status for ${lead.customerName}`} value={lead.status} disabled={session.user.role === "operations"} onChange={e=>void updateStatus(lead._id,e.target.value)}>{statuses.map(item=><option key={item} value={item}>{item}</option>)}</select>{session.user.role !== "operations" && <button className="text-button" onClick={()=>void addActivity(lead)}>＋ Note</button>}</div>
             <small>{lead.nextFollowUpAt ? `Follow-up: ${new Date(lead.nextFollowUpAt).toLocaleString()}` : "No follow-up set"}</small>
             <small>{lead.activities?.length || 0} activity notes</small>
           </article>)}</div>}
