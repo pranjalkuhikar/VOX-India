@@ -45,7 +45,8 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
         return;
       }
       const result = (await response.json()) as AuthResult;
-      if (!result.data || !allowedRoles.includes(result.data.user.role)) {
+      if (!result.data || !allowedRoleKey.split("|").includes(result.data.user.role)) {
+        setToken(null); setUser(null); onSignedOut?.();
         await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include" });
         return;
       }
@@ -63,7 +64,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       setResetToken(incomingToken); setMode("reset"); setOpen(true);
     }
     if (!session) void restoreSession();
-  }, [session, restoreSession]);
+  }, [!session, restoreSession]);
 
   useEffect(() => {
     if (!activeToken) return;
