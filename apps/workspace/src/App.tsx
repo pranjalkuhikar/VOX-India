@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import AuthPanel, { type AuthSession } from "./components/AuthPanel";
 import QuotationManager from "./components/QuotationManager";
+import NotificationCenter from "./components/NotificationCenter";
 
 type Lead = {
   _id: string; customerName: string; email?: string; phone?: string; company?: string;
@@ -95,7 +96,7 @@ export default function App() {
     </aside>
     <section className="content" id="overview">
       <header className="topbar"><div><p className="eyebrow">YOUR WORKDAY</p><h1>Welcome, {session.user.name.split(" ")[0]}</h1><p className="muted">Your live customer pipeline.</p></div>
-        <div className="top-actions"><AuthPanel appName="Employee workspace" allowedRoles={["sales","operations","manager","admin"]} session={session} onSignedOut={() => setSession(null)}/>{["sales","manager","admin"].includes(session.user.role) && <button onClick={() => setShowForm(!showForm)}>＋ New lead</button>}</div>
+        <div className="top-actions"><NotificationCenter session={session}/><AuthPanel appName="Employee workspace" allowedRoles={["sales","operations","manager","admin"]} session={session} onSignedOut={() => setSession(null)}/>{["sales","manager","admin"].includes(session.user.role) && <button onClick={() => setShowForm(!showForm)}>＋ New lead</button>}</div>
       </header>
       <div className="metric-grid">
         <article className="metric"><small>Leads in this view</small><strong>{total}</strong><span>Records from MongoDB</span></article>
