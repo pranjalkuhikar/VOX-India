@@ -3,6 +3,8 @@ import AuthPanel, { type AuthSession } from "./components/AuthPanel";
 import CustomerQuotations from "./components/CustomerQuotations";
 import FalseCeilingsPage from "./components/FalseCeilingsPage";
 import HowItWorksPage from "./components/HowItWorksPage";
+import RoomBlueprintSvg from "./components/RoomBlueprintSvg";
+import { authorizedCustomerFetch } from "./lib/authFetch";
 import { showcaseProducts, type ShowcaseProduct } from "./data/showcaseCatalog";
 
 type PageView = "home" | "false-ceilings" | "collections" | "estimator" | "quotations" | "how-it-works";
@@ -50,6 +52,16 @@ const categoryFilters = [
   { value: "other", label: "Other" },
 ];
 
+const estimatorColors = [
+  { name: "Golden Oak", hex: "#c48f5a" },
+  { name: "Warm Teak", hex: "#9d6237" },
+  { name: "Dark Mahogany", hex: "#6e3d28" },
+  { name: "Limestone", hex: "#dfd7c9" },
+  { name: "Terracotta", hex: "#b86b43" },
+  { name: "Sage Moss", hex: "#5a7d67" },
+  { name: "Charcoal", hex: "#4a524d" },
+];
+
 function pageFromHash(): PageView {
   const hash = window.location.hash.replace(/^#\/?/, "");
   if (hash === "false-ceilings" || hash === "collections" || hash === "estimator" || hash === "quotations" || hash === "how-it-works") {
@@ -78,6 +90,7 @@ export default function App() {
   const [enquiryError, setEnquiryError] = useState("");
   const [enquiryBusy, setEnquiryBusy] = useState(false);
   const [projects, setProjects] = useState<CustomerProject[]>([]);
+  const [pendingQuoteCount, setPendingQuoteCount] = useState(0);
   const [projectName, setProjectName] = useState("");
   const [spaceType, setSpaceType] = useState("living-room");
   const [coverage, setCoverage] = useState<"floor" | "walls" | "ceiling">("ceiling");
@@ -86,6 +99,7 @@ export default function App() {
   const [heightM, setHeightM] = useState("2.8");
   const [wastagePercent, setWastagePercent] = useState("10");
   const [projectProduct, setProjectProduct] = useState("");
+  const [diagramColor, setDiagramColor] = useState(estimatorColors[0]);
   const [unitMode, setUnitMode] = useState<"sqm" | "sqft">("sqm");
   const [projectMessage, setProjectMessage] = useState("");
   const [projectError, setProjectError] = useState("");
@@ -174,15 +188,33 @@ export default function App() {
   );
 
   useEffect(() => {
-    if (!session) { setProjects([]); return; }
+    if (!session) { setProjects([]); setPendingQuoteCount(0); return; }
     let cancelled = false;
-    fetch(API_URL + "/api/v1/customer/projects", { headers: { Authorization: "Bearer " + session.token } })
+    authorizedCustomerFetch(API_URL + "/api/v1/customer/projects", {
+      token: session.token,
+      onSessionRefreshed: setSession,
+      onSessionExpired: () => setSession(null),
+    })
       .then(async response => {
         const result = await response.json();
         if (!response.ok) throw new Error(result.error?.message || "Could not load saved projects.");
         if (!cancelled) setProjects(result.data?.projects || []);
       })
       .catch(error => { if (!cancelled) setProjectError(error instanceof Error ? error.message : "Could not load saved projects."); });
+
+    authorizedCustomerFetch(API_URL + "/api/v1/customer/quotations", {
+      token: session.token,
+      onSessionRefreshed: setSession,
+      onSessionExpired: () => setSession(null),
+    })
+      .then(async response => {
+        const result = await response.json();
+        if (!response.ok) return;
+        const items = (result.data?.items || []) as Array<{ status?: string }>;
+        if (!cancelled) setPendingQuoteCount(items.filter(item => item.status === "sent").length);
+      })
+      .catch(() => {});
+
     return () => { cancelled = true; };
   }, [session]);
 
@@ -210,9 +242,12 @@ export default function App() {
     setProjectBusy(true); setProjectMessage(""); setProjectError("");
     const validProductId = projectProduct && /^[a-f\d]{24}$/i.test(projectProduct) ? projectProduct : null;
     try {
-      const response = await fetch(API_URL + "/api/v1/customer/projects", {
+      const response = await authorizedCustomerFetch(API_URL + "/api/v1/customer/projects", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.token },
+        token: session.token,
+        onSessionRefreshed: setSession,
+        onSessionExpired: () => setSession(null),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: projectName,
           spaceType,
@@ -241,9 +276,11 @@ export default function App() {
     if (!session) return;
     setProjectBusy(true); setProjectMessage(""); setProjectError("");
     try {
-      const response = await fetch(API_URL + "/api/v1/customer/projects/" + projectId, {
+      const response = await authorizedCustomerFetch(API_URL + "/api/v1/customer/projects/" + projectId, {
         method: "DELETE",
-        headers: { Authorization: "Bearer " + session.token },
+        token: session.token,
+        onSessionRefreshed: setSession,
+        onSessionExpired: () => setSession(null),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message || "Could not delete project.");
@@ -280,7 +317,13 @@ export default function App() {
   }
 
   function openEstimatorWith(productId?: string, nextCoverage: "floor" | "walls" | "ceiling" = "ceiling") {
-    if (productId) setProjectProduct(productId);
+    if (productId) {
+      setProjectProduct(productId);
+      const matched = estimatorProductOptions.find(item => item._id === productId);
+      if (matched?.swatches?.[0]) {
+        setDiagramColor(matched.swatches[0]);
+      }
+    }
     setCoverage(nextCoverage);
     if (page !== "home" && page !== "estimator") {
       navigateTo("estimator");
@@ -291,7 +334,7 @@ export default function App() {
 
   function requestQuoteFromEstimate() {
     const chosen = selectedEstimatorProduct ?? showcaseProducts[0];
-    const summary = `Room estimate request: ${spaceType.replaceAll("-", " ")} (${coverage} coverage), ${lengthM}m × ${widthM}m × ${heightM}m, ${wastagePercent}% wastage = ${estimatedArea.toFixed(2)} m² (${estimatedSqFt.toFixed(0)} sq.ft., ~${estimatedUnits} panels).`;
+    const summary = `Room estimate request: ${spaceType.replaceAll("-", " ")} (${coverage} coverage, ${diagramColor.name}), ${lengthM}m × ${widthM}m × ${heightM}m, ${wastagePercent}% wastage = ${estimatedArea.toFixed(2)} m² (${estimatedSqFt.toFixed(0)} sq.ft., ~${estimatedUnits} panels).`;
     openProductDetail(chosen, summary);
   }
 
@@ -301,9 +344,12 @@ export default function App() {
     setEnquiryBusy(true); setEnquiryStatus(""); setEnquiryError("");
     const finishNote = selectedFinish ? ` [Finish: ${selectedFinish}]` : "";
     try {
-      const response = await fetch(API_URL + "/api/v1/customer/enquiries", {
+      const response = await authorizedCustomerFetch(API_URL + "/api/v1/customer/enquiries", {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.token },
+        token: session.token,
+        onSessionRefreshed: setSession,
+        onSessionExpired: () => setSession(null),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           productName: `${selectedProduct.name}${finishNote}`,
           phone: enquiryPhone,
@@ -521,36 +567,40 @@ export default function App() {
             </div>
           </div>
 
-          <div className="project-estimate-blueprint" aria-hidden="true">
-            <svg viewBox="0 0 220 135" width="100%" height="125" fill="none">
-              <polygon
-                points="35,98 110,118 185,98 110,78"
-                fill={coverage === "floor" ? "rgba(166,101,59,0.5)" : "rgba(255,255,255,0.05)"}
-                stroke={coverage === "floor" ? "#d6b296" : "rgba(247,244,239,0.35)"}
-                strokeWidth="1.3"
-              />
-              <polygon
-                points="35,36 110,16 185,36 110,56"
-                fill={coverage === "ceiling" ? "rgba(166,101,59,0.55)" : "rgba(255,255,255,0.04)"}
-                stroke={coverage === "ceiling" ? "#e8c0a0" : "rgba(247,244,239,0.35)"}
-                strokeWidth="1.4"
-              />
-              <polygon
-                points="35,36 110,56 110,118 35,98"
-                fill={coverage === "walls" ? "rgba(166,101,59,0.42)" : "rgba(255,255,255,0.03)"}
-                stroke={coverage === "walls" ? "#d6b296" : "rgba(247,244,239,0.45)"}
-                strokeWidth="1.1"
-              />
-              <polygon
-                points="110,56 185,36 185,98 110,118"
-                fill={coverage === "walls" ? "rgba(166,101,59,0.32)" : "rgba(255,255,255,0.02)"}
-                stroke={coverage === "walls" ? "#d6b296" : "rgba(247,244,239,0.45)"}
-                strokeWidth="1.1"
-              />
-              <text x="64" y="122" fill="#d6b296" fontSize="9" fontFamily="monospace">{lengthM || 0}m</text>
-              <text x="150" y="122" fill="#d6b296" fontSize="9" fontFamily="monospace">{widthM || 0}m</text>
-              <text x="191" y="70" fill="rgba(247,244,239,0.8)" fontSize="9" fontFamily="monospace">{heightM || 0}m</text>
-            </svg>
+          <div className="project-estimate-blueprint">
+            <RoomBlueprintSvg
+              coverage={coverage}
+              lengthM={Number(lengthM)}
+              widthM={Number(widthM)}
+              heightM={Number(heightM)}
+              colorHex={diagramColor.hex}
+            />
+          </div>
+
+          <div className="diagram-color-picker">
+            <small>Surface color: {diagramColor.name}</small>
+            <div className="diagram-color-dots" role="group" aria-label="Choose room diagram surface color">
+              {estimatorColors.map(color => (
+                <button
+                  key={color.name}
+                  type="button"
+                  title={color.name}
+                  aria-label={`Color ${color.name}`}
+                  className={`diagram-color-dot ${diagramColor.hex === color.hex ? "active" : ""}`}
+                  style={{ background: color.hex }}
+                  onClick={() => setDiagramColor(color)}
+                />
+              ))}
+              <label className="diagram-color-custom" title="Custom color">
+                <input
+                  type="color"
+                  aria-label="Custom surface color"
+                  value={diagramColor.hex}
+                  onChange={e => setDiagramColor({ name: `Custom (${e.target.value.toUpperCase()})`, hex: e.target.value })}
+                />
+                +
+              </label>
+            </div>
           </div>
 
           <div>
@@ -617,7 +667,12 @@ export default function App() {
             <button type="button" className={`nav-tab ${page === "false-ceilings" ? "active" : ""}`} onClick={() => navigateTo("false-ceilings")}>False Ceilings</button>
             <button type="button" className={`nav-tab ${page === "collections" ? "active" : ""}`} onClick={() => navigateTo("collections")}>Collections</button>
             <button type="button" className={`nav-tab ${page === "estimator" ? "active" : ""}`} onClick={() => navigateTo("estimator")}>Estimator</button>
-            <button type="button" className={`nav-tab ${page === "quotations" ? "active" : ""}`} onClick={() => navigateTo("quotations")}>Quotations</button>
+            <button type="button" className={`nav-tab ${page === "quotations" ? "active" : ""}`} onClick={() => navigateTo("quotations")}>
+              Quotations
+              {pendingQuoteCount > 0 && (
+                <span className="nav-badge" aria-label={`${pendingQuoteCount} pending quotation(s)`}>{pendingQuoteCount}</span>
+              )}
+            </button>
             <button type="button" className={`nav-tab ${page === "how-it-works" ? "active" : ""}`} onClick={() => navigateTo("how-it-works")}>How it works</button>
           </div>
 
@@ -745,7 +800,7 @@ export default function App() {
             </section>
 
             {renderCatalogueSection()}
-            {session && <CustomerQuotations session={session} />}
+            {session && <CustomerQuotations session={session} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} onPendingCountChange={setPendingQuoteCount} />}
             {renderEstimatorSection()}
           </>
         )}
@@ -788,7 +843,7 @@ export default function App() {
               <span>My quotations</span>
             </div>
             {session ? (
-              <CustomerQuotations session={session} />
+              <CustomerQuotations session={session} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} onPendingCountChange={setPendingQuoteCount} />
             ) : (
               <section className="panel" style={{ padding: 36, background: "#fff", borderRadius: 18, border: "1px solid var(--border)" }}>
                 <p className="eyebrow">Customer proposals</p>

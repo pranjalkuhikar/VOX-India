@@ -6,11 +6,24 @@ import AnalyticsDashboard from "./components/AnalyticsDashboard";
 import EnquiryInbox from "./components/EnquiryInbox";
 import AuditHistory from "./components/AuditHistory";
 
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const managementRoles = ["admin", "manager"];
 
 export default function App() {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [activeSection, setActiveSection] = useState("overview");
+
+  async function signOutFromSidebar() {
+    try {
+      await fetch(`${API_URL}/api/v1/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-VOX-Client": "management" },
+      });
+    } finally {
+      setSession(null);
+    }
+  }
 
   if (!session) {
     return (
@@ -81,12 +94,22 @@ export default function App() {
           <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
           Audit history
         </a>
-        <div className="profile">
-          <div className="avatar">{session.user.name.slice(0, 2).toUpperCase()}</div>
-          <div>
-            <b>{session.user.name}</b>
-            <small>{session.user.role}</small>
+        <div className="sidebar-footer">
+          <div className="profile">
+            <div className="avatar">{session.user.name.slice(0, 2).toUpperCase()}</div>
+            <div>
+              <b>{session.user.name}</b>
+              <small>{session.user.role}</small>
+            </div>
           </div>
+          <button type="button" className="sidebar-logout" onClick={() => void signOutFromSidebar()}>
+            <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            Sign out
+          </button>
         </div>
       </aside>
 
@@ -102,11 +125,11 @@ export default function App() {
           </div>
         </header>
 
-        <div id="overview"><AnalyticsDashboard accessToken={session.token} /></div>
-        {(session.user.role === "admin" || session.user.role === "manager") && <EnquiryInbox accessToken={session.token} />}
-        {session.user.role === "admin" && <div id="team"><TeamProvisioning accessToken={session.token} /></div>}
-        {(session.user.role === "admin" || session.user.role === "manager") && <ProductManager accessToken={session.token} />}
-        {(session.user.role === "admin" || session.user.role === "manager") && <AuditHistory accessToken={session.token} />}
+        <div id="overview"><AnalyticsDashboard accessToken={session.token} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} /></div>
+        {(session.user.role === "admin" || session.user.role === "manager") && <EnquiryInbox accessToken={session.token} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} />}
+        {session.user.role === "admin" && <div id="team"><TeamProvisioning accessToken={session.token} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} /></div>}
+        {(session.user.role === "admin" || session.user.role === "manager") && <ProductManager accessToken={session.token} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} />}
+        {(session.user.role === "admin" || session.user.role === "manager") && <AuditHistory accessToken={session.token} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} />}
         <p className="disclaimer">This is an independent VOX One product concept. Analytics reflect only data stored in this demo platform.</p>
       </section>
     </main>

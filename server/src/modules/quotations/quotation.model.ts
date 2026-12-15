@@ -41,6 +41,7 @@ const quotationSchema = new mongoose.Schema({
   revisions: { type: [quotationRevisionSchema], default: [] },
   customerDecisionAt: { type: Date, default: null },
   customerDecisionBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+  customerDecisionReason: { type: String, trim: true, maxlength: 500, default: "" },
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
 }, { timestamps: true, versionKey: false });
 

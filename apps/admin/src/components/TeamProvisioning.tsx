@@ -1,11 +1,16 @@
 import { useState, type FormEvent } from "react";
+import { authorizedFetch, type AuthSession } from "../lib/authFetch";
 
-type Props = { accessToken: string };
+type Props = {
+  accessToken: string;
+  onSessionRefreshed?: (session: AuthSession) => void;
+  onSessionExpired?: () => void;
+};
 type CreatedUser = { id: string; name: string; email: string; role: string };
 type Result = { data?: { user: CreatedUser }; error?: { message?: string } };
 const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 
-export default function TeamProvisioning({ accessToken }: Props) {
+export default function TeamProvisioning({ accessToken, onSessionRefreshed, onSessionExpired }: Props) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,12 +27,13 @@ export default function TeamProvisioning({ accessToken }: Props) {
     setErrorMsg("");
     setCreated(null);
     try {
-      const response = await fetch(`${API_URL}/api/v1/auth/users`, {
+      const response = await authorizedFetch(`${API_URL}/api/v1/auth/users`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${accessToken}`,
-        },
+        token: accessToken,
+        clientId: "management",
+        onSessionRefreshed,
+        onSessionExpired,
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, password, role }),
       });
       const result = (await response.json()) as Result;

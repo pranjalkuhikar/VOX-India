@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { authorizedFetch, type AuthSession } from "../lib/authFetch";
 
-type Props = { accessToken: string };
+type Props = {
+  accessToken: string;
+  onSessionRefreshed?: (session: AuthSession) => void;
+  onSessionExpired?: () => void;
+};
 type Employee = { userId: string; name: string; leads: number; won: number; open: number; acceptedQuotes: number; acceptedValuePaise: number };
 type ProductPerformance = { productId: string; sku: string; name: string; quantity: number; revenuePaise: number; orders: number };
 type DealerPerformance = { dealerId: string; name: string; code?: string; orders: number; revenuePaise: number };
@@ -19,18 +24,27 @@ const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (days: number) => { const date = new Date(); date.setDate(date.getDate() - days); return date.toISOString().slice(0, 10); };
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 
-export default function AnalyticsDashboard({ accessToken }: Props) {
+export default function AnalyticsDashboard({ accessToken, onSessionRefreshed, onSessionExpired }: Props) {
   const [from, setFrom] = useState(daysAgo(29));
   const [to, setTo] = useState(today());
   const [data, setData] = useState<Overview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const onRefreshRef = useRef(onSessionRefreshed);
+  const onExpiredRef = useRef(onSessionExpired);
+  onRefreshRef.current = onSessionRefreshed;
+  onExpiredRef.current = onSessionExpired;
 
   const load = useCallback(async () => {
     setBusy(true); setError("");
     try {
       const params = new URLSearchParams({ from, to });
-      const response = await fetch(`${API_URL}/api/v1/analytics/overview?${params}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      const response = await authorizedFetch(`${API_URL}/api/v1/analytics/overview?${params}`, {
+        token: accessToken,
+        clientId: "management",
+        onSessionRefreshed: next => onRefreshRef.current?.(next),
+        onSessionExpired: () => onExpiredRef.current?.(),
+      });
       const result = (await response.json()) as ApiResult;
       if (!response.ok || !result.data) throw new Error(result.error?.message || "Could not load analytics.");
       setData(result.data);

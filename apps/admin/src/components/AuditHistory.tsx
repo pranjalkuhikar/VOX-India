@@ -1,6 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { authorizedFetch, type AuthSession } from "../lib/authFetch";
 
-type Props = { accessToken: string };
+type Props = {
+  accessToken: string;
+  onSessionRefreshed?: (session: AuthSession) => void;
+  onSessionExpired?: () => void;
+};
 type AuditActor = { name: string; email: string; role: string } | null;
 type AuditEntry = {
   _id: string;
@@ -20,7 +25,7 @@ const dateValue = (date: Date) => date.toISOString().slice(0, 10);
 const startDate = () => { const date = new Date(); date.setDate(date.getDate() - 6); return dateValue(date); };
 const today = () => dateValue(new Date());
 
-export default function AuditHistory({ accessToken }: Props) {
+export default function AuditHistory({ accessToken, onSessionRefreshed, onSessionExpired }: Props) {
   const [items, setItems] = useState<AuditEntry[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -29,6 +34,10 @@ export default function AuditHistory({ accessToken }: Props) {
   const [to, setTo] = useState(today());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const onRefreshRef = useRef(onSessionRefreshed);
+  const onExpiredRef = useRef(onSessionExpired);
+  onRefreshRef.current = onSessionRefreshed;
+  onExpiredRef.current = onSessionExpired;
   const pageSize = 25;
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
@@ -38,7 +47,12 @@ export default function AuditHistory({ accessToken }: Props) {
     try {
       const params = new URLSearchParams({ page: String(page), limit: String(pageSize), from: new Date(from + "T00:00:00.000Z").toISOString(), to: new Date(to + "T23:59:59.999Z").toISOString() });
       if (resource) params.set("resource", resource);
-      const response = await fetch(`${API_URL}/api/v1/audit-logs?${params}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+      const response = await authorizedFetch(`${API_URL}/api/v1/audit-logs?${params}`, {
+        token: accessToken,
+        clientId: "management",
+        onSessionRefreshed: next => onRefreshRef.current?.(next),
+        onSessionExpired: () => onExpiredRef.current?.(),
+      });
       const result = (await response.json()) as ApiResult;
       if (!response.ok || !result.data) throw new Error(result.error?.message || "Could not load employee activity.");
       setItems(result.data.items);

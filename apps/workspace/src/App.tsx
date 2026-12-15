@@ -3,6 +3,8 @@ import AuthPanel, { type AuthSession } from "./components/AuthPanel";
 import QuotationManager from "./components/QuotationManager";
 import NotificationCenter from "./components/NotificationCenter";
 import OperationsConsole from "./components/OperationsConsole";
+import FollowUpPicker from "./components/FollowUpPicker";
+import { authorizedFetch } from "./lib/authFetch";
 
 type Lead = {
   _id: string;
@@ -39,12 +41,19 @@ export default function App() {
   const [interest, setInterest] = useState("");
   const [priority, setPriority] = useState("normal");
   const [followUp, setFollowUp] = useState("");
+  const [notes, setNotes] = useState("");
+  const [noteLeadId, setNoteLeadId] = useState<string | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
     if (!session) throw new Error("Please sign in again.");
-    const response = await fetch(`${API_URL}/api/v1${path}`, {
+    const response = await authorizedFetch(`${API_URL}/api/v1${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}`, ...init.headers },
+      token: session.token,
+      clientId: "workspace",
+      onSessionRefreshed: setSession,
+      onSessionExpired: () => setSession(null),
+      headers: { "Content-Type": "application/json", ...init.headers },
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error?.message || "Request failed");
@@ -77,10 +86,11 @@ export default function App() {
           phone,
           interest,
           priority,
-          nextFollowUpAt: followUp ? new Date(followUp).toISOString() : null,
+          notes,
+          nextFollowUpAt: followUp || null,
         }),
       });
-      setCustomerName(""); setEmail(""); setPhone(""); setInterest(""); setPriority("normal"); setFollowUp("");
+      setCustomerName(""); setEmail(""); setPhone(""); setInterest(""); setPriority("normal"); setFollowUp(""); setNotes("");
       setShowForm(false); await loadLeads(); setMessage("Lead created successfully.");
     } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not create lead"); }
     finally { setBusy(false); }
@@ -94,15 +104,41 @@ export default function App() {
     } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not update lead"); }
   }
 
-  async function addActivity(lead: Lead) {
-    const note = window.prompt("Add a follow-up note");
-    if (!note?.trim()) return;
+  async function updateFollowUp(id: string, nextFollowUpAt: string | null) {
     setErrorMsg("");
     try {
-      await request(`/leads/${lead._id}/activities`, { method: "POST", body: JSON.stringify({ note }) });
+      await request(`/leads/${id}`, { method: "PATCH", body: JSON.stringify({ nextFollowUpAt }) });
       await loadLeads();
-      setMessage("Follow-up note added.");
+      setMessage(nextFollowUpAt ? "Follow-up date and time updated." : "Follow-up reminder cleared.");
+    } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not update follow-up"); }
+  }
+
+  async function saveInlineNote(leadId: string, event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (noteDraft.trim().length < 2) {
+      setErrorMsg("Follow-up note must contain at least 2 characters.");
+      return;
+    }
+    setErrorMsg("");
+    try {
+      await request(`/leads/${leadId}/activities`, { method: "POST", body: JSON.stringify({ note: noteDraft.trim() }) });
+      setNoteLeadId(null);
+      setNoteDraft("");
+      await loadLeads();
+      setMessage("Internal follow-up note added (visible to your team).");
     } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not add note"); }
+  }
+
+  async function signOutFromSidebar() {
+    try {
+      await fetch(`${API_URL}/api/v1/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-VOX-Client": "workspace" },
+      });
+    } finally {
+      setSession(null);
+    }
   }
 
   const openCount = leads.filter(lead => !["won", "lost"].includes(lead.status)).length;
@@ -167,12 +203,22 @@ export default function App() {
           <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" /></svg>
           Operations
         </a>
-        <div className="profile">
-          <div className="avatar">{session.user.name.slice(0, 2).toUpperCase()}</div>
-          <div>
-            <b>{session.user.name}</b>
-            <small>{session.user.role} workspace</small>
+        <div className="sidebar-footer">
+          <div className="profile">
+            <div className="avatar">{session.user.name.slice(0, 2).toUpperCase()}</div>
+            <div>
+              <b>{session.user.name}</b>
+              <small>{session.user.role} workspace</small>
+            </div>
           </div>
+          <button type="button" className="sidebar-logout" onClick={() => void signOutFromSidebar()}>
+            <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            Sign out
+          </button>
         </div>
       </aside>
 
@@ -184,7 +230,11 @@ export default function App() {
             <p className="muted">Your live customer pipeline, proposals, and dealer operations.</p>
           </div>
           <div className="top-actions">
-            <NotificationCenter session={session} />
+            <NotificationCenter
+              session={session}
+              onSessionRefreshed={setSession}
+              onSessionExpired={() => setSession(null)}
+            />
             <AuthPanel appName="Employee workspace" allowedRoles={["sales", "operations", "manager", "admin"]} session={session} onSignedOut={() => setSession(null)} />
             {["sales", "manager", "admin"].includes(session.user.role) && (
               <button onClick={() => setShowForm(!showForm)}>{showForm ? "Close form" : "+ New lead"}</button>
@@ -237,7 +287,18 @@ export default function App() {
                   <option value="urgent">Urgent</option>
                 </select>
               </label>
-              <label>Next follow-up<input type="datetime-local" value={followUp} onChange={e => setFollowUp(e.target.value)} /></label>
+              <div className="lead-followup-field">
+                <span>Next follow-up</span>
+                <FollowUpPicker
+                  value={followUp || null}
+                  emptyLabel="Select date & time"
+                  onSave={iso => { setFollowUp(iso ?? ""); }}
+                />
+              </div>
+              <label className="lead-notes-field">
+                Enquiry message / Reason for contact
+                <textarea rows={3} maxLength={2000} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Why did the customer contact us? (e.g. Wants false ceiling quote for living room)" />
+              </label>
               <button disabled={busy} type="submit">{busy ? "Saving…" : "Save lead"}</button>
             </form>
           </section>
@@ -301,12 +362,33 @@ export default function App() {
                         </p>
                         {lead.activities && lead.activities.length > 0 && (
                           <div className="lead-activities-list">
+                            <small className="lead-activities-label">Internal follow-up notes (team only — not sent to customer)</small>
                             {lead.activities.map((activity, idx) => (
                               <p className="lead-latest-activity" key={idx}>
                                 • {activity.note}
+                                {activity.createdAt && (
+                                  <span> · {new Date(activity.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</span>
+                                )}
                               </p>
                             ))}
                           </div>
+                        )}
+                        {noteLeadId === lead._id && (
+                          <form className="inline-note-form" onSubmit={event => void saveInlineNote(lead._id, event)}>
+                            <input
+                              aria-label={`Follow-up note for ${lead.customerName}`}
+                              value={noteDraft}
+                              onChange={e => setNoteDraft(e.target.value)}
+                              minLength={2}
+                              maxLength={2000}
+                              required
+                              placeholder="Write an internal follow-up note for your team…"
+                            />
+                            <button type="submit">Save note</button>
+                            <button type="button" className="text-button" onClick={() => { setNoteLeadId(null); setNoteDraft(""); }}>
+                              Cancel
+                            </button>
+                          </form>
                         )}
                       </div>
                     </div>
@@ -321,13 +403,30 @@ export default function App() {
                         {statuses.map(item => <option key={item} value={item}>{item}</option>)}
                       </select>
                       {session.user.role !== "operations" && (
-                        <button className="text-button" onClick={() => void addActivity(lead)}>+ Note</button>
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => {
+                            if (noteLeadId === lead._id) {
+                              setNoteLeadId(null);
+                              setNoteDraft("");
+                            } else {
+                              setNoteLeadId(lead._id);
+                              setNoteDraft("");
+                            }
+                          }}
+                        >
+                          + Note
+                        </button>
                       )}
                     </div>
 
-                    <small className={isDue ? "lead-followup-due" : ""}>
-                      {lead.nextFollowUpAt ? `Follow-up: ${new Date(lead.nextFollowUpAt).toLocaleString()}` : "No follow-up set"}
-                    </small>
+                    <FollowUpPicker
+                      value={lead.nextFollowUpAt}
+                      isDue={isDue}
+                      disabled={session.user.role === "operations"}
+                      onSave={iso => updateFollowUp(lead._id, iso)}
+                    />
                     <small>{lead.activities?.length || 0} activity notes</small>
                   </article>
                 );
@@ -336,8 +435,8 @@ export default function App() {
           )}
         </section>
 
-        <QuotationManager session={session} />
-        <OperationsConsole session={session} />
+        <QuotationManager session={session} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} />
+        <OperationsConsole session={session} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} />
         <p className="disclaimer">Live lead data is loaded from the protected VOX One API. Sales users only see leads assigned to them.</p>
       </section>
     </main>

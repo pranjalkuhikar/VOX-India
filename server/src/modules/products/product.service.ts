@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
 import { Product } from "./product.model";
+import { SHOWCASE_SEED_PRODUCTS } from "./showcase-seed.data";
 
 function toSlug(value: string) {
   return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
@@ -41,4 +42,24 @@ export async function createProduct(input: {
 export async function updateProduct(id: string, input: Record<string, unknown>) {
   if (typeof input.sku === "string") input.sku = input.sku.toUpperCase();
   return Product.findByIdAndUpdate(id, input, { new: true, runValidators: true }).select("-createdBy").lean();
+}
+
+export async function listAllProducts(limit = 50) {
+  return Product.find({}).select("-createdBy").sort({ updatedAt: -1 }).limit(limit).lean();
+}
+
+export async function seedShowcaseProducts(createdBy: string) {
+  let createdCount = 0;
+  for (const item of SHOWCASE_SEED_PRODUCTS) {
+    const exists = await Product.exists({ $or: [{ sku: item.sku }, { slug: item.slug }] });
+    if (exists) continue;
+    await Product.create({
+      ...item,
+      images: [...item.images],
+      createdBy: createdBy as unknown as Types.ObjectId,
+    });
+    createdCount += 1;
+  }
+  const products = await listAllProducts(50);
+  return { createdCount, products };
 }

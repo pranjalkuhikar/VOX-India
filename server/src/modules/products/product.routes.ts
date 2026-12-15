@@ -1,7 +1,7 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth, requireRoles } from "../auth/auth.middleware";
-import { createProduct, getPublicProduct, listPublicProducts, updateProduct } from "./product.service";
+import { createProduct, getPublicProduct, listAllProducts, listPublicProducts, seedShowcaseProducts, updateProduct } from "./product.service";
 import { createProductSchema, productQuerySchema, updateProductSchema } from "./product.validation";
 
 export const productRouter = Router();
@@ -14,6 +14,20 @@ productRouter.get("/", async (req, res, next) => {
   }
   try {
     const result = await listPublicProducts(parsed.data);
+    res.status(200).json({ data: result });
+  } catch (error) { next(error); }
+});
+
+productRouter.get("/manage", requireAuth, requireRoles("admin", "manager"), async (_req, res, next) => {
+  try {
+    const products = await listAllProducts(50);
+    res.status(200).json({ data: { products } });
+  } catch (error) { next(error); }
+});
+
+productRouter.post("/seed-showcase", requireAuth, requireRoles("admin", "manager"), async (req, res, next) => {
+  try {
+    const result = await seedShowcaseProducts(req.auth!.sub);
     res.status(200).json({ data: result });
   } catch (error) { next(error); }
 });

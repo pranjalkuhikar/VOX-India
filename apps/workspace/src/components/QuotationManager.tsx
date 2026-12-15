@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuthSession } from "./AuthPanel";
+import { authorizedFetch } from "../lib/authFetch";
 
 type LeadOption = { _id: string; customerName: string; company?: string };
 type ProductOption = { _id: string; name: string; sku: string; pricePaise: number; category: string };
@@ -8,14 +9,21 @@ type Quotation = {
   _id: string; quotationNumber: string; status: "draft" | "sent" | "accepted" | "rejected" | "expired";
   lead: LeadOption | string; items: QuotationItem[]; subtotalPaise: number; taxPaise: number;
   totalPaise: number; taxRateBps: number; validUntil?: string | null; createdAt: string; revisionNumber?: number;
-  notes?: string; revisions?: Array<{ revisionNumber: number; totalPaise: number; reason: string; changedAt: string; items: QuotationItem[] }>;
+  notes?: string; customerDecisionAt?: string | null; customerDecisionReason?: string;
+  revisions?: Array<{ revisionNumber: number; totalPaise: number; reason: string; changedAt: string; items: QuotationItem[] }>;
 };
 type DraftItem = { productId: string; quantity: number };
 
 const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 
-export default function QuotationManager({ session }: { session: AuthSession }) {
+type Props = {
+  session: AuthSession;
+  onSessionRefreshed?: (session: AuthSession) => void;
+  onSessionExpired?: () => void;
+};
+
+export default function QuotationManager({ session, onSessionRefreshed, onSessionExpired }: Props) {
   const [quotations, setQuotations] = useState<Quotation[]>([]);
   const [leads, setLeads] = useState<LeadOption[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
@@ -33,12 +41,22 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
   const [revisionReason, setRevisionReason] = useState("");
   const [revisionTax, setRevisionTax] = useState("18");
   const canCreate = ["sales", "manager", "admin"].includes(session.user.role);
+  const canManageProducts = ["manager", "admin"].includes(session.user.role);
   const canChangeStatus = canCreate;
 
+  const onRefreshRef = useRef(onSessionRefreshed);
+  const onExpiredRef = useRef(onSessionExpired);
+  onRefreshRef.current = onSessionRefreshed;
+  onExpiredRef.current = onSessionExpired;
+
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
-    const response = await fetch(`${API_URL}/api/v1${path}`, {
+    const response = await authorizedFetch(`${API_URL}/api/v1${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}`, ...init.headers },
+      token: session.token,
+      clientId: "workspace",
+      onSessionRefreshed: next => onRefreshRef.current?.(next),
+      onSessionExpired: () => onExpiredRef.current?.(),
+      headers: { "Content-Type": "application/json", ...init.headers },
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error?.message || "Request failed");
@@ -120,14 +138,46 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
     } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not update quotation"); }
   }
 
+  async function syncProductsNow() {
+    setBusy(true); setErrorMsg(""); setMessage("");
+    try {
+      const data = await request("/products/seed-showcase", { method: "POST" });
+      await load();
+      window.dispatchEvent(new CustomEvent("vox:products-updated"));
+      setMessage(
+        data.createdCount > 0
+          ? `Added ${data.createdCount} website products with INR prices. Select one below to quote.`
+          : "Website products loaded.",
+      );
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : "Could not load website products.");
+    } finally { setBusy(false); }
+  }
+
   return <section className="panel quotation-panel" id="quotations">
     <div className="panel-head quotation-heading">
       <div><p className="eyebrow">SALES DOCUMENTS</p><h2>Quotations</h2><p className="muted">Prepare a price proposal from your active product catalogue.</p></div>
-      <div className="quotation-heading-actions"><span className="muted">{quotations.length} shown</span>{canCreate && <button onClick={() => setShowForm(value => !value)}>＋ New quotation</button>}</div>
+      <div className="quotation-heading-actions">
+        <span className="muted">{quotations.length} shown</span>
+        <button type="button" className="text-button" onClick={() => void load()} disabled={busy}>↻ Refresh</button>
+        {canCreate && <button onClick={() => setShowForm(value => !value)}>{showForm ? "Close form" : "＋ New quotation"}</button>}
+      </div>
     </div>
     {errorMsg && <p className="workspace-error" role="alert">{errorMsg}</p>}
     {message && <p className="workspace-message" role="status">{message}</p>}
     {showForm && <form className="quotation-form" onSubmit={createQuotation}>
+      {products.length === 0 && (
+        <div className="workspace-error" role="status" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <span>
+            No published priced products found in the database yet. {canManageProducts ? "Load the 8 website products now or add one in Admin." : "Ask an Admin/Manager to publish products in Admin."}
+          </span>
+          {canManageProducts && (
+            <button type="button" disabled={busy} onClick={() => void syncProductsNow()}>
+              Load 8 website products now
+            </button>
+          )}
+        </div>
+      )}
       <label>Customer lead<select required value={selectedLead} onChange={event => setSelectedLead(event.target.value)}><option value="">Choose a lead</option>{leads.map(lead => <option key={lead._id} value={lead._id}>{lead.customerName}{lead.company ? ` — ${lead.company}` : ""}</option>)}</select></label>
       <div className="quotation-items-head"><b>Products</b><button type="button" className="text-button" onClick={() => setItems(current => [...current, { productId: "", quantity: 1 }])}>＋ Add product</button></div>
       {items.map((item, index) => {
@@ -153,7 +203,17 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
         const lead = typeof quotation.lead === "string" ? null : quotation.lead;
         const next = quotation.status === "draft" ? "sent" : quotation.status === "sent" ? "accepted" : "";
         return <article className="quotation-row" key={quotation._id}>
-          <div><b>{quotation.quotationNumber} · v{quotation.revisionNumber || 1}</b><small>{lead?.customerName || "Customer lead"} · {quotation.items.length} item(s)</small><small>Created {new Date(quotation.createdAt).toLocaleDateString("en-IN")}</small><button className="text-button" onClick={() => openQuotation(quotation)}>View / PDF / revisions</button></div>
+          <div>
+            <b>{quotation.quotationNumber} · v{quotation.revisionNumber || 1}</b>
+            <small>{lead?.customerName || "Customer lead"} · {quotation.items.length} item(s)</small>
+            <small>Created {new Date(quotation.createdAt).toLocaleDateString("en-IN")}</small>
+            {quotation.customerDecisionReason && (
+              <p className={quotation.status === "rejected" ? "workspace-error" : "workspace-message"} style={{ margin: "8px 0 4px", padding: "7px 10px" }}>
+                <strong>{quotation.status === "rejected" ? "Customer rejection reason:" : "Customer note:"}</strong> {quotation.customerDecisionReason}
+              </p>
+            )}
+            <button className="text-button" onClick={() => openQuotation(quotation)}>View / PDF / revisions</button>
+          </div>
           <div className="quotation-row-items">{quotation.items.map((item, index) => <small key={index}>{item.productName} × {item.quantity}</small>)}</div>
           <div className="quotation-total"><small>Total incl. tax</small><b>{money(quotation.totalPaise)}</b></div>
           <div className="quotation-status"><span className={`quotation-pill ${quotation.status}`}>{quotation.status}</span>{canChangeStatus && next && <button className="text-button" onClick={() => void updateStatus(quotation, next)}>{next === "sent" ? "Mark sent" : "Mark accepted"}</button>}</div>
@@ -161,7 +221,21 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
       })}</div>}
     {selectedQuotation && <div className="quotation-modal-backdrop" role="presentation" onClick={() => setSelectedQuotation(null)}>
       <section className="quotation-modal" role="dialog" aria-modal="true" aria-label="Quotation details" onClick={event => event.stopPropagation()}>
-        <div className="quotation-modal-actions"><button className="text-button" onClick={() => setSelectedQuotation(null)}>Close</button><button onClick={() => window.print()}>Print / Save PDF</button></div>
+        <div className="quotation-modal-actions">
+          <button type="button" className="text-button" onClick={() => setSelectedQuotation(null)}>Close</button>
+          {canChangeStatus && selectedQuotation.status === "draft" && (
+            <button
+              type="button"
+              onClick={async () => {
+                await updateStatus(selectedQuotation, "sent");
+                setSelectedQuotation(current => current ? { ...current, status: "sent" } : null);
+              }}
+            >
+              Send to customer
+            </button>
+          )}
+          <button type="button" onClick={() => window.print()}>Print / Save PDF</button>
+        </div>
         <div className="quotation-print-sheet">
           <div className="quotation-document-brand"><span>VOX ONE</span><small>Independent product concept · Quotation</small></div>
           <div className="quotation-document-title"><div><p className="eyebrow">PRICE PROPOSAL</p><h1>{selectedQuotation.quotationNumber}</h1><p>Revision {selectedQuotation.revisionNumber || 1} · {selectedQuotation.status.toUpperCase()}</p></div><div><small>Issue date</small><b>{new Date(selectedQuotation.createdAt).toLocaleDateString("en-IN")}</b>{selectedQuotation.validUntil && <><small>Valid until</small><b>{new Date(selectedQuotation.validUntil).toLocaleDateString("en-IN")}</b></>}</div></div>
@@ -170,6 +244,12 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
           {selectedQuotation.notes && <div className="quotation-document-notes"><h3>Notes</h3><p>{selectedQuotation.notes}</p></div>}
           <p className="quotation-document-foot">This document is generated by the VOX One independent product concept. Confirm final pricing, tax and commercial terms before sharing externally.</p>
         </div>
+        {selectedQuotation.customerDecisionReason && (
+          <div className={selectedQuotation.status === "rejected" ? "workspace-error quotation-feedback-card" : "workspace-message quotation-feedback-card"}>
+            <b>{selectedQuotation.status === "rejected" ? "Customer rejection message" : "Customer feedback"}</b>
+            <p style={{ margin: "4px 0 0" }}>{selectedQuotation.customerDecisionReason}</p>
+          </div>
+        )}
         {(selectedQuotation.revisions?.length || 0) > 0 && <div className="quotation-revision-history"><h3>Previous revisions</h3>{selectedQuotation.revisions?.map(revision => <div key={revision.revisionNumber}><b>Revision {revision.revisionNumber}</b><span>{money(revision.totalPaise)}</span><small>{revision.reason} · {new Date(revision.changedAt).toLocaleString("en-IN")}</small></div>)}</div>}
         {canCreate && ["draft", "sent"].includes(selectedQuotation.status) && <form className="quotation-revision-form" onSubmit={saveRevision}><h3>Create revision {((selectedQuotation.revisionNumber || 1) + 1)}</h3><p className="muted">The previous version will be saved in history. This revision becomes a new draft.</p>{revisionItems.map((item, index) => <div className="quotation-item-editor" key={index}><label>Product<select required value={item.productId} onChange={event => setRevisionItems(current => current.map((line, i) => i === index ? { ...line, productId: event.target.value } : line))}>{products.map(product => <option key={product._id} value={product._id}>{product.name} · {product.sku}</option>)}</select></label><label>Quantity<input type="number" min="1" max="10000" required value={item.quantity} onChange={event => setRevisionItems(current => current.map((line, i) => i === index ? { ...line, quantity: Number(event.target.value) } : line))}/></label><button type="button" className="text-button" onClick={() => setRevisionItems(current => current.filter((_, i) => i !== index))} disabled={revisionItems.length === 1}>Remove</button></div>)}<button type="button" className="text-button" onClick={() => setRevisionItems(current => [...current, { productId: products[0]?._id || "", quantity: 1 }])} disabled={!products.length}>＋ Add item</button><label>Tax rate (%)<input type="number" min="0" max="100" step="0.01" value={revisionTax} onChange={event => setRevisionTax(event.target.value)}/></label><label>Reason for revision<textarea required minLength={3} maxLength={500} value={revisionReason} onChange={event => setRevisionReason(event.target.value)} placeholder="Explain what changed"/></label><button type="submit" disabled={busy || !revisionReason.trim() || revisionItems.some(item => !item.productId || item.quantity < 1)}>{busy ? "Saving…" : "Save new revision"}</button></form>}
       </section>

@@ -43,6 +43,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
   const onAuthRef = useRef(onAuthenticated);
   const onSignOutRef = useRef(onSignedOut);
   const restoredOnceRef = useRef(false);
+  const lastRefreshAtRef = useRef(Date.now());
   onAuthRef.current = onAuthenticated;
   onSignOutRef.current = onSignedOut;
 
@@ -59,6 +60,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
         await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: { "X-VOX-Client": clientId } });
         return;
       }
+      lastRefreshAtRef.current = Date.now();
       const next = { token: result.data.accessToken, user: result.data.user };
       setToken(next.token); setUser(next.user); onAuthRef.current?.(next);
     } catch {
@@ -80,8 +82,18 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
 
   useEffect(() => {
     if (!activeToken) return;
+    lastRefreshAtRef.current = Date.now();
     const timer = window.setInterval(() => { void restoreSession(); }, 8 * 60 * 1000);
-    return () => window.clearInterval(timer);
+    const onVisible = () => {
+      if (document.visibilityState === "visible" && Date.now() - lastRefreshAtRef.current > 5 * 60 * 1000) {
+        void restoreSession();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [activeToken, restoreSession]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -169,7 +181,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
         {errorMsg && <p className="auth-message auth-message--error" role="alert">{errorMsg}</p>}
         {message && <p className="auth-message" role="status">{message}</p>}
       </section>
-      {!inlineGate && <button className="auth-backdrop" type="button" aria-label="Close account panel" onClick={() => setOpen(false)}/>}
+      {!inlineGate && <div className="auth-backdrop" aria-hidden="true" onClick={() => setOpen(false)}/>}
     </>
   );
 

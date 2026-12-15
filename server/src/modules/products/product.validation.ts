@@ -4,6 +4,11 @@ import { PRODUCT_CATEGORIES, PRODUCT_STATUSES } from "./product.model";
 const slugSchema = z.string().trim().min(2).max(140).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const skuSchema = z.string().trim().min(2).max(40).regex(/^[a-zA-Z0-9_-]+$/);
 
+const imagePathSchema = z.string().trim().max(2048).refine(
+  (value) => value.startsWith("/") || /^https?:\/\/.+/i.test(value),
+  { message: "Provide a valid image URL or relative path" },
+);
+
 export const createProductSchema = z.object({
   name: z.string().trim().min(2).max(120),
   slug: slugSchema.optional(),
@@ -13,7 +18,7 @@ export const createProductSchema = z.object({
   material: z.string().trim().max(120).optional().default(""),
   finish: z.string().trim().max(120).optional().default(""),
   pricePaise: z.number().int().safe().nonnegative().optional(),
-  images: z.array(z.string().url().max(2048)).max(8).optional().default([]),
+  images: z.array(imagePathSchema).max(8).optional().default([]),
   status: z.enum(PRODUCT_STATUSES).optional().default("draft"),
 });
 

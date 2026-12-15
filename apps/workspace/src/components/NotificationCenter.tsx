@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuthSession } from "./AuthPanel";
+import { authorizedFetch } from "../lib/authFetch";
 
 type NotificationItem = {
   _id: string;
@@ -10,19 +11,34 @@ type NotificationItem = {
   readAt: string | null;
   createdAt: string;
 };
+
+type Props = {
+  session: AuthSession;
+  onSessionRefreshed?: (session: AuthSession) => void;
+  onSessionExpired?: () => void;
+};
+
 const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 
-export default function NotificationCenter({ session }: { session: AuthSession }) {
+export default function NotificationCenter({ session, onSessionRefreshed, onSessionExpired }: Props) {
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const onRefreshRef = useRef(onSessionRefreshed);
+  const onExpiredRef = useRef(onSessionExpired);
+  onRefreshRef.current = onSessionRefreshed;
+  onExpiredRef.current = onSessionExpired;
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
-    const response = await fetch(`${API_URL}/api/v1/notifications${path}`, {
+    const response = await authorizedFetch(`${API_URL}/api/v1/notifications${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}`, ...init.headers },
+      token: session.token,
+      clientId: "workspace",
+      onSessionRefreshed: next => onRefreshRef.current?.(next),
+      onSessionExpired: () => onExpiredRef.current?.(),
+      headers: { "Content-Type": "application/json", ...init.headers },
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error?.message || "Could not load notifications");
@@ -129,7 +145,7 @@ export default function NotificationCenter({ session }: { session: AuthSession }
           )}
         </section>
       )}
-      {open && <button type="button" className="notification-dismiss" aria-label="Close notifications" onClick={() => setOpen(false)} />}
+      {open && <div className="notification-dismiss" aria-hidden="true" onClick={() => setOpen(false)} />}
     </div>
   );
 }

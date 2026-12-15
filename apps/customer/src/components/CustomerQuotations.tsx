@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuthSession } from "./AuthPanel";
+import { authorizedCustomerFetch } from "../lib/authFetch";
 
 type Quotation = {
   _id: string;
@@ -13,21 +14,39 @@ type Quotation = {
   validUntil?: string | null;
   notes?: string;
   customerDecisionAt?: string | null;
+  customerDecisionReason?: string;
 };
 const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 
-export default function CustomerQuotations({ session }: { session: AuthSession }) {
+type Props = {
+  session: AuthSession;
+  onSessionRefreshed?: (session: AuthSession) => void;
+  onSessionExpired?: () => void;
+  onPendingCountChange?: (count: number) => void;
+};
+
+export default function CustomerQuotations({ session, onSessionRefreshed, onSessionExpired, onPendingCountChange }: Props) {
   const [items, setItems] = useState<Quotation[]>([]);
   const [selected, setSelected] = useState<Quotation | null>(null);
+  const [decisionReason, setDecisionReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const onRefreshRef = useRef(onSessionRefreshed);
+  const onExpiredRef = useRef(onSessionExpired);
+  const onPendingRef = useRef(onPendingCountChange);
+  onRefreshRef.current = onSessionRefreshed;
+  onExpiredRef.current = onSessionExpired;
+  onPendingRef.current = onPendingCountChange;
 
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
-    const response = await fetch(`${API_URL}/api/v1/customer/quotations${path}`, {
+    const response = await authorizedCustomerFetch(`${API_URL}/api/v1/customer/quotations${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}`, ...init.headers },
+      token: session.token,
+      onSessionRefreshed: next => onRefreshRef.current?.(next),
+      onSessionExpired: () => onExpiredRef.current?.(),
+      headers: { "Content-Type": "application/json", ...init.headers },
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error?.message || "Could not load quotations");
@@ -38,7 +57,9 @@ export default function CustomerQuotations({ session }: { session: AuthSession }
     setBusy(true); setMessage(""); setErrorMsg("");
     try {
       const data = await request("");
-      setItems(data.items || []);
+      const nextItems = (data.items || []) as Quotation[];
+      setItems(nextItems);
+      onPendingRef.current?.(nextItems.filter(item => item.status === "sent").length);
     } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not load quotations"); }
     finally { setBusy(false); }
   }, [request]);
@@ -47,14 +68,23 @@ export default function CustomerQuotations({ session }: { session: AuthSession }
 
   async function decide(decision: "accepted" | "rejected") {
     if (!selected) return;
+    const trimmedReason = decisionReason.trim();
+    if (decision === "rejected" && trimmedReason.length < 3) {
+      setErrorMsg("Please enter a short reason or message before rejecting this quotation.");
+      return;
+    }
     const confirmed = window.confirm(decision === "accepted"
       ? "Accept this quotation? Your choice will be saved to the quotation."
       : "Reject this quotation?");
     if (!confirmed) return;
     setBusy(true); setMessage(""); setErrorMsg("");
     try {
-      const data = await request(`/${selected._id}/decision`, { method: "PATCH", body: JSON.stringify({ decision }) });
+      const data = await request(`/${selected._id}/decision`, {
+        method: "PATCH",
+        body: JSON.stringify({ decision, reason: trimmedReason }),
+      });
       setSelected(data.quotation);
+      setDecisionReason("");
       await load();
       setMessage(`Quotation ${selected.quotationNumber} marked ${decision}.`);
     } catch (error) { setErrorMsg(error instanceof Error ? error.message : "Could not submit your decision"); }
@@ -90,10 +120,15 @@ export default function CustomerQuotations({ session }: { session: AuthSession }
                 <small>
                   {quote.items.length} item(s) · {quote.validUntil ? `Valid until ${new Date(quote.validUntil).toLocaleDateString("en-IN")}` : "No expiry date"}
                 </small>
+                {quote.customerDecisionReason && (
+                  <small style={{ color: quote.status === "rejected" ? "var(--danger)" : "var(--sage)" }}>
+                    {quote.status === "rejected" ? "Rejection reason: " : "Note: "}{quote.customerDecisionReason}
+                  </small>
+                )}
               </div>
               <strong>{money(quote.totalPaise)}</strong>
               <span className={`customer-quote-status ${quote.status}`}>{quote.status}</span>
-              <button type="button" className="customer-view-quote" onClick={() => setSelected(quote)}>
+              <button type="button" className="customer-view-quote" onClick={() => { setSelected(quote); setDecisionReason(""); setErrorMsg(""); }}>
                 View details
               </button>
             </article>
@@ -134,10 +169,29 @@ export default function CustomerQuotations({ session }: { session: AuthSession }
               Status: <b>{selected.status}</b>
               {selected.customerDecisionAt ? ` · Decision submitted ${new Date(selected.customerDecisionAt).toLocaleString("en-IN")}` : ""}
             </p>
+            {selected.customerDecisionReason && (
+              <div className={selected.status === "rejected" ? "error-banner" : "success-banner"}>
+                <strong style={{ display: "block", marginBottom: 2 }}>Your message to VOX One</strong>
+                {selected.customerDecisionReason}
+              </div>
+            )}
             {selected.status === "sent" && (
-              <div className="customer-quote-actions">
-                <button type="button" disabled={busy} onClick={() => void decide("rejected")}>Reject quotation</button>
-                <button type="button" disabled={busy} onClick={() => void decide("accepted")}>Accept quotation</button>
+              <div className="customer-quote-decision-box">
+                <label className="customer-quote-reason-label">
+                  Message or reason (required if rejecting, optional when accepting)
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    value={decisionReason}
+                    onChange={event => setDecisionReason(event.target.value)}
+                    placeholder="e.g. Need revised quantity or discount, or confirm delivery schedule"
+                  />
+                </label>
+                {errorMsg && <p className="error-banner" role="alert">{errorMsg}</p>}
+                <div className="customer-quote-actions">
+                  <button type="button" disabled={busy} onClick={() => void decide("rejected")}>Reject quotation</button>
+                  <button type="button" disabled={busy} onClick={() => void decide("accepted")}>Accept quotation</button>
+                </div>
               </div>
             )}
             <p className="customer-quote-disclaimer">

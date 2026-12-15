@@ -1,6 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { authorizedFetch, type AuthSession } from "../lib/authFetch";
 
-type Props = { accessToken: string };
+type Props = {
+  accessToken: string;
+  onSessionRefreshed?: (session: AuthSession) => void;
+  onSessionExpired?: () => void;
+};
+
 type LeadEnquiry = {
   _id: string;
   customerName: string;
@@ -12,6 +18,7 @@ type LeadEnquiry = {
   status: "new" | "contacted" | "qualified" | "quotation" | "won" | "lost";
   priority: string;
   notes?: string;
+  activities?: { note: string; createdAt: string }[];
   assignedTo?: { name?: string; email?: string };
   createdAt?: string;
 };
@@ -24,13 +31,17 @@ type ApiResult = {
 const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const statuses = ["new", "contacted", "qualified", "quotation", "won", "lost"] as const;
 
-export default function EnquiryInbox({ accessToken }: Props) {
+export default function EnquiryInbox({ accessToken, onSessionRefreshed, onSessionExpired }: Props) {
   const [items, setItems] = useState<LeadEnquiry[]>([]);
   const [total, setTotal] = useState(0);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const onRefreshRef = useRef(onSessionRefreshed);
+  const onExpiredRef = useRef(onSessionExpired);
+  onRefreshRef.current = onSessionRefreshed;
+  onExpiredRef.current = onSessionExpired;
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -39,8 +50,11 @@ export default function EnquiryInbox({ accessToken }: Props) {
       const params = new URLSearchParams({ limit: "50" });
       if (query.trim()) params.set("q", query.trim());
       if (status) params.set("status", status);
-      const response = await fetch(`${API_URL}/api/v1/leads?${params.toString()}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+      const response = await authorizedFetch(`${API_URL}/api/v1/leads?${params.toString()}`, {
+        token: accessToken,
+        clientId: "management",
+        onSessionRefreshed: next => onRefreshRef.current?.(next),
+        onSessionExpired: () => onExpiredRef.current?.(),
       });
       const result = (await response.json()) as ApiResult;
       if (!response.ok || !result.data) throw new Error(result.error?.message || "Could not load customer enquiries.");
@@ -60,9 +74,13 @@ export default function EnquiryInbox({ accessToken }: Props) {
   async function updateStatus(id: string, nextStatus: string) {
     setErrorMsg("");
     try {
-      const response = await fetch(`${API_URL}/api/v1/leads/${id}`, {
+      const response = await authorizedFetch(`${API_URL}/api/v1/leads/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+        token: accessToken,
+        clientId: "management",
+        onSessionRefreshed: next => onRefreshRef.current?.(next),
+        onSessionExpired: () => onExpiredRef.current?.(),
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
       });
       const result = await response.json();
@@ -79,7 +97,7 @@ export default function EnquiryInbox({ accessToken }: Props) {
         <div>
           <p className="eyebrow">Customer inbox</p>
           <h2>Customer enquiries &amp; messages</h2>
-          <p className="muted">View phone numbers, product interests, and full messages submitted by customers.</p>
+          <p className="muted">View phone numbers, product interests, customer messages, and internal team notes.</p>
         </div>
         <span className="muted">{total} total</span>
       </div>
@@ -129,6 +147,19 @@ export default function EnquiryInbox({ accessToken }: Props) {
                     <small>Customer message</small>
                     {item.notes ? item.notes : "No message text included."}
                   </p>
+                  {item.activities && item.activities.length > 0 && (
+                    <div className="lead-activities-list">
+                      <small className="lead-activities-label">Internal follow-up notes (team only)</small>
+                      {item.activities.map((activity, idx) => (
+                        <p className="lead-latest-activity" key={idx}>
+                          • {activity.note}
+                          {activity.createdAt && (
+                            <span> · {new Date(activity.createdAt).toLocaleString("en-IN", { dateStyle: "short", timeStyle: "short" })}</span>
+                          )}
+                        </p>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -68,6 +68,28 @@
   grid-column: 1 / -1;
 }
 
+.product-price-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.product-price-edit input {
+  width: 96px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+.catalogue-db-table select {
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+}
+
 .provisioning-form button,
 .product-form button {
   align-self: end;

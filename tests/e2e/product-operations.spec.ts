@@ -43,6 +43,9 @@ test("customer can view a product, send an enquiry and save a material estimate"
 
 test("employee can open operations workspace and view dealer, order and inventory sections", async ({ page }) => {
   await mockLogin(page);
+  await page.route("**/api/v1/products/manage", route =>
+    route.fulfill({ json: { data: { products: [product] } } }),
+  );
   await page.route("**/api/v1/leads**", route => route.fulfill({ json: { data: { items: [], total: 0 } } }));
   await page.route("**/api/v1/quotations**", route => route.fulfill({ json: { data: { items: [] } } }));
   await page.route("**/api/v1/products?**", route => route.fulfill({ json: { data: { products: [product] } } }));
@@ -60,6 +63,7 @@ test("employee can open operations workspace and view dealer, order and inventor
   await expect(page.getByText("No dealers yet. Managers can add the first dealer.")).toBeVisible();
   await page.getByRole("tab", { name: "Inventory" }).click();
   await expect(page.getByText("No inventory records yet. Managers can add opening stock.")).toBeVisible();
+  await expect(page.locator(".sidebar-logout")).toBeVisible();
 });
 
 test("management dashboard displays product and dealer performance reports", async ({ page }) => {
@@ -73,6 +77,9 @@ test("management dashboard displays product and dealer performance reports", asy
     dealers: [{ dealerId: "507f1f77bcf86cd799439013", name: "South Zone Dealer", code: "DLR-01", orders: 3, revenuePaise: 1500000 }],
     definitions: {},
   } } }));
+  await page.route("**/api/v1/products/manage", route =>
+    route.fulfill({ json: { data: { products: [product] } } }),
+  );
   await page.route("**/api/v1/leads**", route => route.fulfill({ json: { data: {
     items: [{
       _id: "lead-1",
@@ -95,8 +102,10 @@ test("management dashboard displays product and dealer performance reports", asy
   await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
   await expect(page.getByRole("heading", { name: "Top products by order value" })).toBeVisible();
   await expect(page.getByText("South Zone Dealer")).toBeVisible();
-  await expect(page.getByText("Stone Facade Panel")).toBeVisible();
+  await expect(page.locator("#overview").getByText("Stone Facade Panel")).toBeVisible();
+  await expect(page.locator("#catalogue-management").getByText("Stone Facade Panel")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Customer enquiries & messages" })).toBeVisible();
   await expect(page.getByText("+91 98765 43210")).toBeVisible();
   await expect(page.getByText("Need quotation for 240 sq.ft. living room ceiling.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sync website products to DB" })).toBeVisible();
 });

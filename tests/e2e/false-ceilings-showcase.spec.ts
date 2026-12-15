@@ -55,6 +55,10 @@ test("customer can navigate multi-page False Ceilings studio, filter showcase pr
   await page.getByRole("button", { name: "Calculate ceiling area" }).click();
   await expect(page.getByRole("heading", { name: /Project planner & material estimator/ })).toBeVisible();
   await expect(page.getByLabel("Coverage")).toHaveValue("ceiling");
+  await page.getByLabel("Length (metres)").fill("9");
+  await expect(page.getByRole("img", { name: /3D room preview: 9m by 4m by 2\.8m/ })).toBeVisible();
+  await page.getByRole("button", { name: "Color Warm Teak" }).click();
+  await expect(page.getByText("Surface color: Warm Teak")).toBeVisible();
   await page.getByRole("button", { name: /sq\.ft\./ }).click();
   await expect(page.getByLabel("Live material calculation")).toContainText("sq.ft.");
 });

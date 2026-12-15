@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { AuthSession } from "./AuthPanel";
+import { authorizedFetch } from "../lib/authFetch";
 
-type Props = { session: AuthSession };
+type Props = {
+  session: AuthSession;
+  onSessionRefreshed?: (session: AuthSession) => void;
+  onSessionExpired?: () => void;
+};
 type Dealer = { _id: string; code: string; name: string; region?: string; status: string; email?: string };
 type Product = { _id: string; name: string; sku: string; pricePaise?: number };
 type InventoryRow = { _id: string; product: Product; quantityOnHand: number; reorderLevel: number; location?: string; movements?: { delta: number; reason: string; changedAt: string }[] };
@@ -13,7 +18,7 @@ const orderTransitions: Record<string, string[]> = {
   processing: ["dispatched", "cancelled"], dispatched: ["delivered"], delivered: [], cancelled: [],
 };
 
-export default function OperationsConsole({ session }: Props) {
+export default function OperationsConsole({ session, onSessionRefreshed, onSessionExpired }: Props) {
   const [tab, setTab] = useState<"orders" | "dealers" | "inventory">("orders");
   const [dealers, setDealers] = useState<Dealer[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -36,10 +41,19 @@ export default function OperationsConsole({ session }: Props) {
   const [adjustments, setAdjustments] = useState<Record<string, string>>({});
   const [reasons, setReasons] = useState<Record<string, string>>({});
 
+  const onRefreshRef = useRef(onSessionRefreshed);
+  const onExpiredRef = useRef(onSessionExpired);
+  onRefreshRef.current = onSessionRefreshed;
+  onExpiredRef.current = onSessionExpired;
+
   const request = useCallback(async (path: string, init: RequestInit = {}) => {
-    const response = await fetch(`${API_URL}/api/v1${path}`, {
+    const response = await authorizedFetch(`${API_URL}/api/v1${path}`, {
       ...init,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.token}`, ...init.headers },
+      token: session.token,
+      clientId: "workspace",
+      onSessionRefreshed: next => onRefreshRef.current?.(next),
+      onSessionExpired: () => onExpiredRef.current?.(),
+      headers: { "Content-Type": "application/json", ...init.headers },
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error?.message || result.error?.code || "Request failed");
@@ -64,6 +78,12 @@ export default function OperationsConsole({ session }: Props) {
   }, [request]);
 
   useEffect(() => { void load(); }, [load]);
+
+  useEffect(() => {
+    const onProductsUpdated = () => { void load(); };
+    window.addEventListener("vox:products-updated", onProductsUpdated);
+    return () => window.removeEventListener("vox:products-updated", onProductsUpdated);
+  }, [load]);
 
   async function createDealer(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage(""); setError("");

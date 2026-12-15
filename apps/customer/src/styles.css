@@ -154,6 +154,21 @@ textarea:focus-visible {
   box-shadow: var(--shadow-sm);
 }
 
+.nav-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .customer {
   max-width: 1360px;
   margin: 0 auto;
@@ -1441,7 +1456,32 @@ textarea:focus-visible {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 14px;
+}
+
+.customer-quote-decision-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.customer-quote-reason-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.customer-quote-reason-label textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--ink);
+  resize: vertical;
 }
 
 .customer-quote-actions button {
@@ -1567,10 +1607,66 @@ textarea:focus-visible {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: var(--radius-md);
-  padding: 18px;
+  padding: 12px;
   display: grid;
   place-items: center;
-  margin: 16px 0;
+  margin: 14px 0 10px;
+}
+
+.diagram-color-picker {
+  margin-bottom: 14px;
+}
+
+.diagram-color-picker small {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.diagram-color-dots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.diagram-color-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 150ms var(--ease), border-color 150ms var(--ease);
+}
+
+.diagram-color-dot.active {
+  border-color: #fff;
+  transform: scale(1.14);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}
+
+.diagram-color-custom {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.5);
+  color: #f7f4ef;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.diagram-color-custom input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
 }
 
 .project-estimate-card small {
