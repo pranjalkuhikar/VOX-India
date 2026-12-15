@@ -93,7 +93,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
         const result = await response.json();
         if (!response.ok) throw new Error(result.error?.message || "Could not reset your password.");
         setPassword(""); setMessage(result.data?.message || "Password changed. Please sign in.");
-        setMode("login"); setResetToken("");
+        setMode("login"); setResetToken(""); setToken(null); setUser(null); onSignedOut?.();
         const params = new URLSearchParams(window.location.search); params.delete("resetToken");
         const query = params.toString();
         window.history.replaceState({}, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
@@ -139,7 +139,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     {open && <section className="auth-panel" aria-label={appName + " account"}>
       <div className="auth-panel-head"><div><small>VOX ONE · {appName.toUpperCase()}</small><h3>{activeUser ? "Your account" : mode === "register" ? "Create an account" : mode === "forgot" ? "Reset your password" : mode === "reset" ? "Choose a new password" : "Welcome back"}</h3></div>
         <button className="auth-close" type="button" onClick={() => setOpen(false)} aria-label="Close">×</button></div>
-      {activeUser ? <>
+      {activeUser && mode !== "reset" ? <>
         <p className="auth-user-name">{activeUser.name}</p><p className="auth-user-meta">{activeUser.email} · {activeUser.role}</p>
         <p className="auth-note">Your session is protected by a secure, HttpOnly refresh cookie.</p>
         <button type="button" className="auth-submit" disabled={busy} onClick={() => void signOut(false)}>Sign out</button>
