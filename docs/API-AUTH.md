@@ -93,3 +93,20 @@ The first administrator must be bootstrapped by an operator with direct access t
 - `VOX_BOOTSTRAP_ADMIN_PASSWORD` (minimum 16 characters)
 
 The script refuses to run if an admin already exists. Do not commit these values or put them in source control. After the first admin is created, use the protected provisioning endpoint for additional team accounts.
+
+## Create a team account (administrator only)
+
+`POST /api/v1/auth/users`
+
+Requires an administrator access token. Managers and ordinary employees cannot create accounts.
+
+```json
+{
+  "name": "Team Member",
+  "email": "team.member@example.com",
+  "password": "a-unique-password-at-least-12-chars",
+  "role": "sales"
+}
+```
+
+Allowed roles: `sales`, `operations`, `dealer`, `manager`, `admin`. The API returns the new user's safe profile, never the password hash.
