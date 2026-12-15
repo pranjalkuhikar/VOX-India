@@ -6,7 +6,7 @@ import { Lead } from "../leads/lead.model";
 import { Product } from "../products/product.model";
 import { Quotation } from "./quotation.model";
 import { calculateQuotationTotals } from "./quotation.calculation";
-import { createQuotationSchema, quotationQuerySchema, updateQuotationStatusSchema } from "./quotation.validation";
+import { createQuotationSchema, quotationQuerySchema, reviseQuotationSchema, updateQuotationStatusSchema } from "./quotation.validation";
 
 export const quotationRouter = Router();
 const staffRoles = ["sales", "operations", "manager", "admin"] as const;
@@ -122,6 +122,69 @@ quotationRouter.patch("/:id/status", requireRoles("sales", "manager", "admin"), 
       : quotation.status === "sent" && ["accepted", "rejected", "expired"].includes(nextStatus);
     if (!allowed) return fail(res, 409, "INVALID_STATUS_TRANSITION", "This quotation status change is not allowed");
     quotation.status = nextStatus;
+    await quotation.save();
+    res.json({ data: { quotation } });
+  } catch (error) { next(error); }
+});
+
+quotationRouter.post("/:id/revisions", requireRoles("sales", "manager", "admin"), async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, "INVALID_QUOTATION_ID", "The quotation ID is invalid");
+  const parsed = reviseQuotationSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 400, "VALIDATION_ERROR", "Please check the revision details");
+  try {
+    const quotation = await Quotation.findById(req.params.id).populate("lead", "assignedTo");
+    if (!quotation) return fail(res, 404, "QUOTATION_NOT_FOUND", "Quotation not found");
+    const lead = quotation.lead as unknown as { assignedTo?: mongoose.Types.ObjectId };
+    if (req.auth!.role === "sales" && String(lead.assignedTo) !== req.auth!.sub) {
+      return fail(res, 404, "QUOTATION_NOT_FOUND", "Quotation not found");
+    }
+    if (!["draft", "sent"].includes(quotation.status)) {
+      return fail(res, 409, "QUOTATION_NOT_REVISIONABLE", "Only draft or sent quotations can be revised");
+    }
+
+    const uniqueIds = [...new Set(parsed.data.items.map(item => item.productId))];
+    const products = await Product.find({ _id: { $in: uniqueIds }, status: "active" })
+      .select("_id name sku pricePaise").lean();
+    if (products.length !== uniqueIds.length || products.some(product => product.pricePaise === undefined)) {
+      return fail(res, 400, "INVALID_PRODUCTS", "All revision products must be active and have a price");
+    }
+    const byId = new Map(products.map(product => [String(product._id), product]));
+    const lines = parsed.data.items.map(item => {
+      const product = byId.get(item.productId)!;
+      return { product, quantity: item.quantity, unitPricePaise: product.pricePaise! };
+    });
+    const taxRateBps = parsed.data.taxRateBps ?? quotation.taxRateBps;
+    const totals = calculateQuotationTotals(lines, taxRateBps);
+
+    quotation.revisions.push({
+      revisionNumber: quotation.revisionNumber,
+      items: quotation.items,
+      subtotalPaise: quotation.subtotalPaise,
+      taxRateBps: quotation.taxRateBps,
+      taxPaise: quotation.taxPaise,
+      totalPaise: quotation.totalPaise,
+      validUntil: quotation.validUntil,
+      notes: quotation.notes,
+      reason: parsed.data.reason,
+      changedBy: req.auth!.sub as unknown as mongoose.Types.ObjectId,
+      changedAt: new Date(),
+    });
+    quotation.items = lines.map((line, index) => ({
+      product: line.product._id,
+      sku: line.product.sku,
+      productName: line.product.name,
+      quantity: line.quantity,
+      unitPricePaise: line.unitPricePaise,
+      lineTotalPaise: totals.lineTotals[index],
+    })) as typeof quotation.items;
+    quotation.subtotalPaise = totals.subtotalPaise;
+    quotation.taxRateBps = taxRateBps;
+    quotation.taxPaise = totals.taxPaise;
+    quotation.totalPaise = totals.totalPaise;
+    if (parsed.data.validUntil !== undefined) quotation.validUntil = parsed.data.validUntil ? new Date(parsed.data.validUntil) : null;
+    if (parsed.data.notes !== undefined) quotation.notes = parsed.data.notes;
+    quotation.revisionNumber += 1;
+    quotation.status = "draft";
     await quotation.save();
     res.json({ data: { quotation } });
   } catch (error) { next(error); }
