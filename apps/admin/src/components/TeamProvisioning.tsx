@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 type Props = { accessToken: string };
 type CreatedUser = { id: string; name: string; email: string; role: string };
 type Result = { data?: { user: CreatedUser }; error?: { message?: string } };
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 
 export default function TeamProvisioning({ accessToken }: Props) {
   const [name, setName] = useState("");
