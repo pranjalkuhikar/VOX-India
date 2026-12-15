@@ -42,3 +42,7 @@ Run from the repository root:
 - `npm run lint`
 
 The dashboards currently show clearly labelled demo figures. Do not treat them as live company reporting or enter real customer/company data before authorization and the relevant business modules are ready.
+
+## Current authentication limitations
+
+The frontends keep the access token in application memory only; a page refresh signs the user out. Refresh-token rotation, server-side session revocation, password reset, email verification and production cookie/CSRF configuration are not implemented yet. Do not deploy this authentication foundation as a finished production identity system without completing those controls and a security review.
