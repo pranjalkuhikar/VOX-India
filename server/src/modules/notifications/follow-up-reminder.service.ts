@@ -3,6 +3,10 @@ import { Notification } from "./notification.model";
 
 const BATCH_SIZE = 500;
 
+export function buildFollowUpReminderKey(leadId: string, dueAt: Date): string {
+  return `follow-up:${leadId}:${dueAt.toISOString()}`;
+}
+
 /**
  * Creates at most one reminder for each lead follow-up date.
  * The unique dedupeKey index protects against duplicate reminders when
@@ -17,8 +21,7 @@ export async function processDueFollowUpReminders(now = new Date()): Promise<num
   let created = 0;
   for (const lead of dueLeads) {
     if (!lead.nextFollowUpAt || !lead.assignedTo) continue;
-    const dueAt = new Date(lead.nextFollowUpAt).toISOString();
-    const dedupeKey = `follow-up:${lead._id.toString()}:${dueAt}`;
+    const dedupeKey = buildFollowUpReminderKey(lead._id.toString(), new Date(lead.nextFollowUpAt));
     try {
       const result = await Notification.updateOne(
         { dedupeKey },
