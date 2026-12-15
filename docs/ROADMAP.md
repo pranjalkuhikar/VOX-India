@@ -33,6 +33,8 @@
 - [x] Dealer directory API with manager/admin CRUD and staff read access
 - [x] Order creation with active-dealer/product checks and server-side price snapshots
 - [x] Order lifecycle tracking with validated status transitions
+- [x] Inventory API with low-stock filters and audited stock adjustments
+- [ ] Inventory management screens
 - [ ] Dealer and order management screens
 
 ## Management
