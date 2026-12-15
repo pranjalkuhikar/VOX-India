@@ -4,7 +4,7 @@ import { requireAuth, requireRoles } from "../auth/auth.middleware";
 import { Dealer } from "../dealers/dealer.model";
 import { Lead } from "../leads/lead.model";
 import { Product } from "../products/product.model";
-import { Order, type OrderDocument } from "./order.model";
+import { Order } from "./order.model";
 import { createOrderSchema, orderQuerySchema, updateOrderSchema } from "./order.validation";
 
 export const orderRouter = Router();
@@ -23,6 +23,7 @@ orderRouter.get("/", async (req, res, next) => {
     const filter: Record<string, unknown> = {};
     if (status) filter.status = status;
     if (dealerId) filter.dealer = dealerId;
+    if (req.auth!.role === "sales") filter.createdBy = req.auth!.sub;
     const [items, total] = await Promise.all([
       Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
         .populate("dealer", "code name region").populate("lead", "customerName email").populate("createdBy", "name").lean(),
@@ -88,8 +89,9 @@ orderRouter.patch("/:id", requireRoles(...managers, "operations"), async (req, r
     }
     const update: Record<string, unknown> = { ...parsed.data, updatedBy: req.auth!.sub };
     if (parsed.data.expectedDeliveryAt !== undefined) update.expectedDeliveryAt = parsed.data.expectedDeliveryAt ? new Date(parsed.data.expectedDeliveryAt) : null;
-    const order = await Order.findByIdAndUpdate(req.params.id, { $set: update }, { new: true, runValidators: true })
+    const order = await Order.findOneAndUpdate({ _id: req.params.id, status: current.status }, { $set: update }, { new: true, runValidators: true })
       .populate("dealer", "code name region").populate("lead", "customerName email").lean();
+    if (!order) return fail(res, 409, "ORDER_CHANGED", "The order changed. Refresh and try again.");
     res.json({ data: { order } });
   } catch (error) { next(error); }
 });
