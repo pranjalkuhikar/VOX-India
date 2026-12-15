@@ -47,7 +47,7 @@ export default function CustomerQuotations({ session }: { session: AuthSession }
   async function decide(decision: "accepted" | "rejected") {
     if (!selected) return;
     const confirmed = window.confirm(decision === "accepted"
-      ? "Accept this quotation? The sales team will be notified through the workspace."
+      ? "Accept this quotation? Your choice will be saved to the quotation."
       : "Reject this quotation?");
     if (!confirmed) return;
     setBusy(true); setMessage("");
