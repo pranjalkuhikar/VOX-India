@@ -1,0 +1,23 @@
+{
+  "name": "vox-one",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VOX One - customer, employee and management platform concept",
+  "workspaces": ["apps/*", "server", "packages/*"],
+  "scripts": {
+    "dev": "concurrently -k -n API,CUSTOMER,WORKSPACE,ADMIN -c blue,green,yellow,magenta \"npm:dev:api\" \"npm:dev:customer\" \"npm:dev:workspace\" \"npm:dev:admin\"",
+    "dev:api": "npm --workspace @vox/server run dev",
+    "dev:customer": "npm --workspace @vox/customer run dev",
+    "dev:workspace": "npm --workspace @vox/workspace run dev",
+    "dev:admin": "npm --workspace @vox/admin run dev",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": { "node": ">=20.0.0", "npm": ">=10.0.0" }
+}
