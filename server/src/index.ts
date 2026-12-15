@@ -1,7 +1,11 @@
+import "./config/dns";
 import { app } from "./app";
 import { connectDatabase } from "./config/database";
 import { env } from "./config/env";
-import { startFollowUpReminderScheduler, stopFollowUpReminderScheduler } from "./modules/notifications/follow-up-reminder.service";
+import {
+  startFollowUpReminderScheduler,
+  stopFollowUpReminderScheduler,
+} from "./modules/notifications/follow-up-reminder.service";
 
 async function bootstrap() {
   await connectDatabase();
@@ -14,7 +18,8 @@ async function bootstrap() {
     console.log(`${signal} received; closing HTTP server`);
     stopFollowUpReminderScheduler();
     server.close(() => {
-      void import("mongoose").then(({ default: mongoose }) => mongoose.disconnect())
+      void import("mongoose")
+        .then(({ default: mongoose }) => mongoose.disconnect())
         .finally(() => process.exit(0));
     });
     setTimeout(() => process.exit(1), 10_000).unref();
