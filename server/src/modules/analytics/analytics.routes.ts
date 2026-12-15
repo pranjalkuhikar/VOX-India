@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuth, requireRoles } from "../auth/auth.middleware";
 import { Lead } from "../leads/lead.model";
 import { Quotation } from "../quotations/quotation.model";
+import { Order } from "../orders/order.model";
 
 export const analyticsRouter = Router();
 analyticsRouter.use(requireAuth, requireRoles("manager", "admin"));
@@ -40,7 +41,7 @@ analyticsRouter.get("/overview", async (req, res, next) => {
     const [
       totalLeads, openLeads, wonLeads, lostLeads, leadsByStatus, leadOwners,
       quotesCreated, quotesSent, acceptedQuotes, rejectedQuotes, pendingQuotes,
-      acceptedValue, pendingValue, employeeAccepted,
+      acceptedValue, pendingValue, employeeAccepted, productPerformance, dealerPerformance,
     ] = await Promise.all([
       Lead.countDocuments(leadDate),
       Lead.countDocuments({ ...leadDate, status: { $nin: ["won", "lost"] } }),
@@ -67,7 +68,24 @@ analyticsRouter.get("/overview", async (req, res, next) => {
         { $lookup: { from: "leads", localField: "lead", foreignField: "_id", as: "lead" } },
         { $unwind: "$lead" },
         { $group: { _id: "$lead.assignedTo", acceptedValuePaise: { $sum: "$totalPaise" }, acceptedQuotes: { $sum: 1 } } },
+      ]),      Order.aggregate([
+        { $match: { createdAt: { $gte: from, $lt: endExclusive }, status: { $ne: "cancelled" } } },
+        { $unwind: "$items" },
+        { $group: { _id: { product: "$items.product", sku: "$items.sku", name: "$items.productName" },
+          quantity: { $sum: "$items.quantity" }, revenuePaise: { $sum: "$items.lineTotalPaise" }, orders: { $sum: 1 } } },
+        { $sort: { revenuePaise: -1 } }, { $limit: 20 },
+        { $project: { _id: 0, productId: "$_id.product", sku: "$_id.sku", name: "$_id.name", quantity: 1, revenuePaise: 1, orders: 1 } },
       ]),
+      Order.aggregate([
+        { $match: { createdAt: { $gte: from, $lt: endExclusive }, status: { $ne: "cancelled" } } },
+        { $group: { _id: "$dealer", orders: { $sum: 1 }, revenuePaise: { $sum: "$subtotalPaise" } } },
+        { $lookup: { from: "dealers", localField: "_id", foreignField: "_id", as: "dealer" } },
+        { $unwind: { path: "$dealer", preserveNullAndEmptyArrays: true } },
+        { $project: { _id: 0, dealerId: "$_id", name: { $ifNull: ["$dealer.name", "Unknown dealer"] },
+          code: "$dealer.code", orders: 1, revenuePaise: 1 } },
+        { $sort: { revenuePaise: -1 } }, { $limit: 20 },
+      ]),
+
     ]);
 
     const employeeMap = new Map(employeeAccepted.map((item: { _id: unknown; acceptedValuePaise: number; acceptedQuotes: number }) => [String(item._id), item]));
@@ -85,11 +103,15 @@ analyticsRouter.get("/overview", async (req, res, next) => {
         acceptedValuePaise: acceptedValue[0]?.valuePaise ?? 0, pendingValuePaise: pendingValue[0]?.valuePaise ?? 0,
       },
       employees,
+      products: productPerformance,
+      dealers: dealerPerformance,
       definitions: {
         leads: "Leads created in the selected date range; open, won and lost reflect their current status.",
         quotations: "Created and sent counts use quotation creation date; accepted and rejected use customer decision date. Pending is the current count of all sent quotations.",
         acceptedValue: "Current total value of quotations accepted by customers in the selected decision date range, in paise.",
         pendingValue: "Current total value of all quotations whose status is sent, in paise.",
+        products: "Top 20 products by non-cancelled order revenue in the selected order creation date range. Values use order-time price snapshots.",
+        dealers: "Top 20 dealers by non-cancelled order revenue in the selected order creation date range. Values use order-time price snapshots.",
       },
     } });
   } catch (error) { next(error); }

@@ -10,7 +10,7 @@ type NotificationItem = {
   readAt: string | null;
   createdAt: string;
 };
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 
 export default function NotificationCenter({ session }: { session: AuthSession }) {
   const [items, setItems] = useState<NotificationItem[]>([]);

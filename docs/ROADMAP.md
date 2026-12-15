@@ -4,18 +4,18 @@
 - [x] Monorepo and three application shells
 - [x] Express API shell and health endpoint
 - [x] Shared domain contracts
-- [ ] CI, linting and test coverage gates
+- [x] CI gates for typecheck, build, unit tests and browser smoke tests (lint and coverage thresholds remain open)
 - [x] Authentication foundation, customer registration, login and role middleware
 - [x] One-time initial admin bootstrap and admin-only staff provisioning
 - [ ] Refresh sessions, session revocation and account recovery
 
 ## Customer experience
 - [x] Product catalogue API, customer listing, search and filters
-- [ ] Product detail pages and finish selection
-- [ ] Saved projects
-- [ ] Room/project planner
-- [ ] Material estimator with transparent assumptions
-- [ ] Enquiry and quotation request flow
+- [x] Product detail modal with catalogue details and authenticated enquiry submission
+- [x] Saved customer projects with account-scoped ownership
+- [x] Room/project planner with saved dimensions and product selection
+- [x] Material estimator for floor area and four-wall coverage with configurable wastage
+- [x] Customer product enquiry routed to an active sales team member
 
 ## Employee workspace
 - [x] Lead inbox, creation, status updates and role-scoped assignment API
@@ -31,22 +31,25 @@
 - [x] Quotation email notifications (optional Resend integration)
 - [x] Customer quotation review and accept / reject workflow
 - [x] Dealer directory API with manager/admin CRUD and staff read access
-- [x] Order creation with active-dealer/product checks and server-side price snapshots
-- [x] Order lifecycle tracking with validated status transitions
+- [x] Order creation with active-dealer/product checks, server-side price snapshots and stock reservation
+- [x] Order lifecycle tracking with validated status transitions and stock restoration on cancellation
 - [x] Inventory API with low-stock filters and audited stock adjustments
-- [ ] Inventory management screens
-- [ ] Dealer and order management screens
+- [x] Inventory management screens with opening stock and audited adjustments
+- [x] Dealer directory and order management screens in employee workspace
 
 ## Management
 - [x] Manager/admin-only analytics API with date range validation
 - [x] Live lead funnel, conversion, quotation and employee performance dashboard
 - [x] Accepted and pending quotation value reporting (INR)
-- [ ] Product and dealer performance reporting
+- [x] Product and dealer performance reporting in management dashboard
 - [ ] Employee activity and audit views
 
 ## Production readiness
+- [x] Dockerized API and three frontend delivery with Nginx reverse proxy configuration
+- [x] Deployment and first-admin setup guide
 - [ ] Threat model and security review
-- [ ] Integration and end-to-end tests
+- [x] Playwright browser smoke tests for customer enquiry/project planning, employee operations and management reports (API mocked)
+- [ ] Database integration tests and full end-to-end tests against a live test database
 - [ ] Observability, alerting and backups
 - [ ] Accessibility and performance audit
 - [ ] User acceptance testing with real business stakeholders

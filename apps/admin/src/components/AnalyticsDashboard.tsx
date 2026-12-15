@@ -2,15 +2,19 @@ import { useCallback, useEffect, useState } from "react";
 
 type Props = { accessToken: string };
 type Employee = { userId: string; name: string; leads: number; won: number; open: number; acceptedQuotes: number; acceptedValuePaise: number };
+type ProductPerformance = { productId: string; sku: string; name: string; quantity: number; revenuePaise: number; orders: number };
+type DealerPerformance = { dealerId: string; name: string; code?: string; orders: number; revenuePaise: number };
 type Overview = {
   range: { from: string; to: string };
   leads: { total: number; open: number; won: number; lost: number; conversionRate: number; byStatus: { _id: string; count: number }[] };
   quotations: { created: number; sentOrLater: number; accepted: number; rejected: number; pending: number; acceptanceRate: number; acceptedValuePaise: number; pendingValuePaise: number };
   employees: Employee[];
+  products: ProductPerformance[];
+  dealers: DealerPerformance[];
   definitions: Record<string, string>;
 };
 type ApiResult = { data?: Overview; error?: { message?: string } };
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const today = () => new Date().toISOString().slice(0, 10);
 const daysAgo = (days: number) => { const date = new Date(); date.setDate(date.getDate() - days); return date.toISOString().slice(0, 10); };
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
@@ -71,7 +75,15 @@ export default function AnalyticsDashboard({ accessToken }: Props) {
       <section className="panel employee-panel"><div className="panel-head"><div><p className="eyebrow">TEAM PERFORMANCE</p><h2>Employee overview</h2></div><span className="muted">Assigned leads in selected period</span></div>
         {data.employees.length ? <div className="table-scroll"><table className="analytics-table"><thead><tr><th>Team member</th><th>Leads</th><th>Open</th><th>Won</th><th>Accepted quotes</th><th>Accepted value</th></tr></thead><tbody>{data.employees.map(employee => <tr key={employee.userId}><td>{employee.name}</td><td>{employee.leads}</td><td>{employee.open}</td><td>{employee.won}</td><td>{employee.acceptedQuotes}</td><td>{money(employee.acceptedValuePaise)}</td></tr>)}</tbody></table></div> : <p className="analytics-empty">No employee lead activity in this date range.</p>}
       </section>
-      <p className="analytics-footnote">Range: {data.range.from} to {data.range.to}. Values are based only on records in this VOX One database, not official VOX India reporting.</p>
+      <div className="analytics-grid">
+        <section className="panel employee-panel"><div className="panel-head"><div><p className="eyebrow">PRODUCT PERFORMANCE</p><h2>Top products by order value</h2></div><span className="muted">Non-cancelled orders</span></div>
+          {data.products.length ? <div className="table-scroll"><table className="analytics-table"><thead><tr><th>Product</th><th>SKU</th><th>Units</th><th>Orders</th><th>Order value</th></tr></thead><tbody>{data.products.map(product => <tr key={product.productId}><td>{product.name}</td><td>{product.sku}</td><td>{product.quantity}</td><td>{product.orders}</td><td>{money(product.revenuePaise)}</td></tr>)}</tbody></table></div> : <p className="analytics-empty">No product orders in this date range.</p>}
+        </section>
+        <section className="panel employee-panel"><div className="panel-head"><div><p className="eyebrow">DEALER PERFORMANCE</p><h2>Top dealers by order value</h2></div><span className="muted">Non-cancelled orders</span></div>
+          {data.dealers.length ? <div className="table-scroll"><table className="analytics-table"><thead><tr><th>Dealer</th><th>Code</th><th>Orders</th><th>Order value</th></tr></thead><tbody>{data.dealers.map(dealer => <tr key={dealer.dealerId}><td>{dealer.name}</td><td>{dealer.code || "—"}</td><td>{dealer.orders}</td><td>{money(dealer.revenuePaise)}</td></tr>)}</tbody></table></div> : <p className="analytics-empty">No dealer orders in this date range.</p>}
+        </section>
+      </div>
+      <p className="analytics-footnote">Range: {data.range.from} to {data.range.to}. Product and dealer reports use order creation date and order-time price snapshots. Values are based only on records in this VOX One database, not official VOX India reporting.</p>
     </>}
   </section>;
 }

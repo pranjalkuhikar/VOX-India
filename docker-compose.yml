@@ -4,7 +4,7 @@ services:
     container_name: vox-one-mongodb
     restart: unless-stopped
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - vox-one-mongo-data:/data/db
     healthcheck:
@@ -12,6 +12,48 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  api:
+    profiles: ["production"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongodb:27017/vox_one
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set a unique JWT_ACCESS_SECRET in .env}
+      CLIENT_ORIGINS: ${CLIENT_ORIGINS:-http://localhost}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      CUSTOMER_APP_URL: ${CUSTOMER_APP_URL:-http://localhost/customer/}
+      VOX_BOOTSTRAP_ADMIN_NAME: ${VOX_BOOTSTRAP_ADMIN_NAME:-}
+      VOX_BOOTSTRAP_ADMIN_EMAIL: ${VOX_BOOTSTRAP_ADMIN_EMAIL:-}
+      VOX_BOOTSTRAP_ADMIN_PASSWORD: ${VOX_BOOTSTRAP_ADMIN_PASSWORD:-}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  web:
+    profiles: ["production"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   vox-one-mongo-data:

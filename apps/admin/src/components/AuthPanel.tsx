@@ -15,7 +15,7 @@ type Props = {
   onSignedOut?: () => void;
 };
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 
 export default function AuthPanel({ appName, allowedRoles, allowRegistration = false, initialOpen = false, session = null, onAuthenticated, onSignedOut }: Props) {
   const [open, setOpen] = useState(initialOpen);
@@ -55,6 +55,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       setPassword("");
       setMessage("Your account is verified.");
       onAuthenticated?.(session);
+      setOpen(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong.");
     } finally {
