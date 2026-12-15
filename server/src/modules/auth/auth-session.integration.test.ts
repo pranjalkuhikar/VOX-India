@@ -173,12 +173,14 @@ describe("secure authentication sessions", () => {
   });
 
   it("revokes only an owned session and immediately invalidates its access token", async () => {
-    const owner = await request(app).post(base + "/register").send({
+    const owner = await request(app).post(base + "/register").set("X-Forwarded-For", "203.0.113.21").send({
       name: "Session Owner", email: "revoke-owner@example.com", password: "a-long-password-for-test-123",
     });
-    const other = await request(app).post(base + "/register").send({
+    expect(owner.status).toBe(201);
+    const other = await request(app).post(base + "/register").set("X-Forwarded-For", "203.0.113.22").send({
       name: "Other User", email: "revoke-other@example.com", password: "a-long-password-for-test-123",
     });
+    expect(other.status).toBe(201);
     const ownedSession = await AuthSession.findOne({ user: (await User.findOne({ email: "revoke-owner@example.com" }))!._id });
     const otherSession = await AuthSession.findOne({ user: (await User.findOne({ email: "revoke-other@example.com" }))!._id });
     const forbidden = await request(app).delete(base + "/sessions/" + String(otherSession!._id))
@@ -196,9 +198,10 @@ describe("secure authentication sessions", () => {
   });
 
   it("rejects malformed and already-revoked session IDs", async () => {
-    const registered = await request(app).post(base + "/register").send({
+    const registered = await request(app).post(base + "/register").set("X-Forwarded-For", "203.0.113.23").send({
       name: "Session Owner", email: "invalid-session@example.com", password: "a-long-password-for-test-123",
     });
+    expect(registered.status).toBe(201);
     const auth = { Authorization: "Bearer " + registered.body.data.accessToken };
     expect((await request(app).delete(base + "/sessions/not-an-id").set(auth)).status).toBe(400);
     const id = String((await AuthSession.findOne({ user: (await User.findOne({ email: "invalid-session@example.com" }))!._id }))!._id);
