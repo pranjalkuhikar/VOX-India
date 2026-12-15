@@ -6,7 +6,7 @@ type Dealer = { _id: string; code: string; name: string; region?: string; status
 type Product = { _id: string; name: string; sku: string; pricePaise?: number };
 type InventoryRow = { _id: string; product: Product; quantityOnHand: number; reorderLevel: number; location?: string; movements?: { delta: number; reason: string; changedAt: string }[] };
 type Order = { _id: string; createdAt?: string; orderNumber: string; dealer: Dealer; items: { sku: string; productName: string; quantity: number; lineTotalPaise: number }[]; subtotalPaise: number; status: string; trackingReference?: string; expectedDeliveryAt?: string };
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 const orderTransitions: Record<string, string[]> = {
   placed: ["confirmed", "cancelled"], confirmed: ["processing", "cancelled"],
