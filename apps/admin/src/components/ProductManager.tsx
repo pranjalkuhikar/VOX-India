@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 type Props = { accessToken: string };
 type CreatedProduct = { _id?: string; name: string; slug: string; sku: string; status: string };
 type Result = { data?: { product: CreatedProduct }; error?: { message?: string } };
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 
 export default function ProductManager({ accessToken }: Props) {
   const [name, setName] = useState("");
