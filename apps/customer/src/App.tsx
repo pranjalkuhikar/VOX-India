@@ -17,7 +17,7 @@ type Product = {
 type ProductResponse = { data?: { products: Product[] }; error?: { message?: string } };
 type CustomerProject = { _id: string; name: string; spaceType: string; coverage: "floor" | "walls"; lengthM: number; widthM: number; heightM: number; wastagePercent: number; estimatedAreaSqM: number; productName?: string };
 
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const collections = [
   { name: "Exterior cladding", detail: "Durable surfaces for modern facades", tag: "Explore finishes" },
   { name: "Interior panels", detail: "Create warm, refined living spaces", tag: "View collection" },
