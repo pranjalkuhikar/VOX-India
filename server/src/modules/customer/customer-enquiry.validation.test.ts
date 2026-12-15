@@ -1,15 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { z } from "zod";
-
-const enquirySchema = z.object({
-  productName: z.string().trim().min(2).max(120),
-  message: z.string().trim().max(2000).optional().default(""),
-  phone: z.string().trim().max(25).optional().default(""),
-});
+import { customerEnquirySchema } from "./customer-enquiry.routes";
 
 describe("customer enquiry validation", () => {
   it("accepts a product enquiry with defaults", () => {
-    const result = enquirySchema.safeParse({ productName: "Exterior cladding" });
+    const result = customerEnquirySchema.safeParse({ productName: "Exterior cladding" });
     expect(result.success).toBe(true);
     if (result.success) expect(result.data).toMatchObject({ message: "", phone: "" });
   });
