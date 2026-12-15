@@ -8,5 +8,5 @@ export const customerProjectSchema = z.object({
   widthM: z.number().min(0.1).max(100),
   heightM: z.number().min(0.1).max(20),
   wastagePercent: z.number().min(0).max(30).default(10),
-  productId: z.string().regex(/^[a-f\\d]{24}$/i).optional().nullable(),
+  productId: z.string().regex(/^[a-f\d]{24}$/i).optional().nullable(),
 });
