@@ -52,7 +52,13 @@ describe("dealer, inventory and order API integration", () => {
     await mongo.stop();
   });
 
-  it("reports the API as ready only when its MongoDB connection is active", async () => {\n    const response = await request(app).get("/api/v1/health/ready");\n    expect(response.status).toBe(200);\n    expect(response.body.data.dependencies.database).toBe("connected");\n  });\n\n  it("rejects disabled accounts even when their JWT has not expired", async () => {
+  it("reports the API as ready only when its MongoDB connection is active", async () => {
+    const response = await request(app).get("/api/v1/health/ready");
+    expect(response.status).toBe(200);
+    expect(response.body.data.dependencies.database).toBe("connected");
+  });
+
+  it("rejects disabled accounts even when their JWT has not expired", async () => {
     const disabledId = new mongoose.Types.ObjectId();
     await User.create({ _id: disabledId, name: "Disabled Manager", email: "disabled@integration.test", passwordHash: "not-used", role: "manager", isActive: false });
     const disabledToken = jwt.sign({ role: "manager" }, env.JWT_ACCESS_SECRET, {
