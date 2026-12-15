@@ -7,7 +7,8 @@ type QuotationItem = { product: string | ProductOption; sku: string; productName
 type Quotation = {
   _id: string; quotationNumber: string; status: "draft" | "sent" | "accepted" | "rejected" | "expired";
   lead: LeadOption | string; items: QuotationItem[]; subtotalPaise: number; taxPaise: number;
-  totalPaise: number; taxRateBps: number; validUntil?: string | null; createdAt: string; revisionNumber?: number;\n  notes?: string; revisions?: Array<{ revisionNumber: number; totalPaise: number; reason: string; changedAt: string; items: QuotationItem[] }>;
+  totalPaise: number; taxRateBps: number; validUntil?: string | null; createdAt: string; revisionNumber?: number;
+  notes?: string; revisions?: Array<{ revisionNumber: number; totalPaise: number; reason: string; changedAt: string; items: QuotationItem[] }>;
 };
 type DraftItem = { productId: string; quantity: number };
 
@@ -26,7 +27,11 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
   const [notes, setNotes] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");\n  const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);\n  const [revisionItems, setRevisionItems] = useState<DraftItem[]>([]);\n  const [revisionReason, setRevisionReason] = useState("");\n  const [revisionTax, setRevisionTax] = useState("18");
+  const [message, setMessage] = useState("");
+  const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);
+  const [revisionItems, setRevisionItems] = useState<DraftItem[]>([]);
+  const [revisionReason, setRevisionReason] = useState("");
+  const [revisionTax, setRevisionTax] = useState("18");
   const canCreate = ["sales", "manager", "admin"].includes(session.user.role);
   const canChangeStatus = canCreate;
 
@@ -89,7 +94,25 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
     finally { setBusy(false); }
   }
 
-  function openQuotation(quotation: Quotation) {\n    setSelectedQuotation(quotation);\n    setRevisionItems(quotation.items.map(item => ({ productId: typeof item.product === "string" ? item.product : item.product._id, quantity: item.quantity })));\n    setRevisionReason("");\n    setRevisionTax(String(quotation.taxRateBps / 100));\n  }\n\n  async function saveRevision(event: React.FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (!selectedQuotation) return;\n    setBusy(true); setMessage("");\n    try {\n      await request(`/quotations/${selectedQuotation._id}/revisions`, { method: "POST", body: JSON.stringify({ items: revisionItems, taxRateBps: Math.round(Number(revisionTax) * 100), reason: revisionReason }) });\n      setSelectedQuotation(null); await load(); setMessage("New quotation revision saved as a draft.");\n    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save revision"); }\n    finally { setBusy(false); }\n  }\n\n  async function updateStatus(quotation: Quotation, next: string) {
+  function openQuotation(quotation: Quotation) {
+    setSelectedQuotation(quotation);
+    setRevisionItems(quotation.items.map(item => ({ productId: typeof item.product === "string" ? item.product : item.product._id, quantity: item.quantity })));
+    setRevisionReason("");
+    setRevisionTax(String(quotation.taxRateBps / 100));
+  }
+
+  async function saveRevision(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedQuotation) return;
+    setBusy(true); setMessage("");
+    try {
+      await request(`/quotations/${selectedQuotation._id}/revisions`, { method: "POST", body: JSON.stringify({ items: revisionItems, taxRateBps: Math.round(Number(revisionTax) * 100), reason: revisionReason }) });
+      setSelectedQuotation(null); await load(); setMessage("New quotation revision saved as a draft.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save revision"); }
+    finally { setBusy(false); }
+  }
+
+  async function updateStatus(quotation: Quotation, next: string) {
     try {
       await request(`/quotations/${quotation._id}/status`, { method: "PATCH", body: JSON.stringify({ status: next }) });
       await load(); setMessage(`Quotation ${quotation.quotationNumber} updated.`);
@@ -134,5 +157,20 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
           <div className="quotation-status"><span className={`quotation-pill ${quotation.status}`}>{quotation.status}</span>{canChangeStatus && next && <button className="text-button" onClick={() => void updateStatus(quotation, next)}>{next === "sent" ? "Mark sent" : "Mark accepted"}</button>}</div>
         </article>;
       })}</div>}
+    {selectedQuotation && <div className="quotation-modal-backdrop" role="presentation" onClick={() => setSelectedQuotation(null)}>
+      <section className="quotation-modal" role="dialog" aria-modal="true" aria-label="Quotation details" onClick={event => event.stopPropagation()}>
+        <div className="quotation-modal-actions"><button className="text-button" onClick={() => setSelectedQuotation(null)}>Close</button><button onClick={() => window.print()}>Print / Save PDF</button></div>
+        <div className="quotation-print-sheet">
+          <div className="quotation-document-brand"><span>VOX ONE</span><small>Independent product concept · Quotation</small></div>
+          <div className="quotation-document-title"><div><p className="eyebrow">PRICE PROPOSAL</p><h1>{selectedQuotation.quotationNumber}</h1><p>Revision {selectedQuotation.revisionNumber || 1} · {selectedQuotation.status.toUpperCase()}</p></div><div><small>Issue date</small><b>{new Date(selectedQuotation.createdAt).toLocaleDateString("en-IN")}</b>{selectedQuotation.validUntil && <><small>Valid until</small><b>{new Date(selectedQuotation.validUntil).toLocaleDateString("en-IN")}</b></>}</div></div>
+          <h3>Quotation items</h3><table className="quotation-document-table"><thead><tr><th>Product</th><th>SKU</th><th>Qty</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{selectedQuotation.items.map((item, index) => <tr key={index}><td>{item.productName}</td><td>{item.sku}</td><td>{item.quantity}</td><td>{money(item.unitPricePaise)}</td><td>{money(item.lineTotalPaise)}</td></tr>)}</tbody></table>
+          <div className="quotation-document-totals"><span>Subtotal <b>{money(selectedQuotation.subtotalPaise)}</b></span><span>Tax ({(selectedQuotation.taxRateBps / 100).toFixed(2)}%) <b>{money(selectedQuotation.taxPaise)}</b></span><strong>Total <b>{money(selectedQuotation.totalPaise)}</b></strong></div>
+          {selectedQuotation.notes && <div className="quotation-document-notes"><h3>Notes</h3><p>{selectedQuotation.notes}</p></div>}
+          <p className="quotation-document-foot">This document is generated by the VOX One independent product concept. Confirm final pricing, tax and commercial terms before sharing externally.</p>
+        </div>
+        {(selectedQuotation.revisions?.length || 0) > 0 && <div className="quotation-revision-history"><h3>Previous revisions</h3>{selectedQuotation.revisions?.map(revision => <div key={revision.revisionNumber}><b>Revision {revision.revisionNumber}</b><span>{money(revision.totalPaise)}</span><small>{revision.reason} · {new Date(revision.changedAt).toLocaleString("en-IN")}</small></div>)}</div>}
+        {canCreate && ["draft", "sent"].includes(selectedQuotation.status) && <form className="quotation-revision-form" onSubmit={saveRevision}><h3>Create revision {((selectedQuotation.revisionNumber || 1) + 1)}</h3><p className="muted">The previous version will be saved in history. This revision becomes a new draft.</p>{revisionItems.map((item, index) => <div className="quotation-item-editor" key={index}><label>Product<select required value={item.productId} onChange={event => setRevisionItems(current => current.map((line, i) => i === index ? { ...line, productId: event.target.value } : line))}>{products.map(product => <option key={product._id} value={product._id}>{product.name} · {product.sku}</option>)}</select></label><label>Quantity<input type="number" min="1" max="10000" required value={item.quantity} onChange={event => setRevisionItems(current => current.map((line, i) => i === index ? { ...line, quantity: Number(event.target.value) } : line))}/></label><button type="button" className="text-button" onClick={() => setRevisionItems(current => current.filter((_, i) => i !== index))} disabled={revisionItems.length === 1}>Remove</button></div>)}<button type="button" className="text-button" onClick={() => setRevisionItems(current => [...current, { productId: products[0]?._id || "", quantity: 1 }])} disabled={!products.length}>＋ Add item</button><label>Tax rate (%)<input type="number" min="0" max="100" step="0.01" value={revisionTax} onChange={event => setRevisionTax(event.target.value)}/></label><label>Reason for revision<textarea required minLength={3} maxLength={500} value={revisionReason} onChange={event => setRevisionReason(event.target.value)} placeholder="Explain what changed"/></label><button type="submit" disabled={busy || !revisionReason.trim() || revisionItems.some(item => !item.productId || item.quantity < 1)}>{busy ? "Saving…" : "Save new revision"}</button></form>}
+      </section>
+    </div>}
   </section>;
 }
