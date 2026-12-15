@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { allowedOrigins } from "./config/env";
 import { errorHandler } from "./middleware/error-handler";
+import { authRouter } from "./modules/auth/auth.routes";
 import { healthRouter } from "./modules/health/health.routes";
 
 export const app = express();
@@ -18,6 +19,7 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "1mb" }));
 app.use("/api/v1/health", healthRouter);
+app.use("/api/v1/auth", authRouter);
 app.use((req, res) => {
   res.status(404).json({
     error: { code: "ROUTE_NOT_FOUND", message: `No route for ${req.method} ${req.path}` },
