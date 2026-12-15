@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import AuthPanel, { type AuthSession } from "./components/AuthPanel";
 import QuotationManager from "./components/QuotationManager";
 import NotificationCenter from "./components/NotificationCenter";
+import OperationsConsole from "./components/OperationsConsole";
 
 type Lead = {
   _id: string; customerName: string; email?: string; phone?: string; company?: string;
@@ -91,7 +92,7 @@ export default function App() {
 
   return <main className="shell internal">
     <aside className="sidebar"><a className="brand" href="/">VOX<span>ONE</span></a><p className="side-label">WORKSPACE</p>
-      <a className="active" href="#overview">◫ Overview</a><a href="#leads">◎ Leads</a><a href="#leads">▤ Follow-ups</a><a href="#quotations">▧ Quotations</a>
+      <a className="active" href="#overview">◫ Overview</a><a href="#leads">◎ Leads</a><a href="#leads">▤ Follow-ups</a><a href="#quotations">▧ Quotations</a><a href="#operations">▣ Operations</a>
       <div className="profile"><div className="avatar">{session.user.name.slice(0,2).toUpperCase()}</div><div><b>{session.user.name}</b><small>{session.user.role} workspace</small></div></div>
     </aside>
     <section className="content" id="overview">
@@ -127,6 +128,7 @@ export default function App() {
           </article>)}</div>}
       </section>
       <QuotationManager session={session}/>
+      <OperationsConsole session={session}/>
       <p className="disclaimer">Live lead data is loaded from the protected VOX One API. Sales users only see leads assigned to them.</p>
     </section>
   </main>;
