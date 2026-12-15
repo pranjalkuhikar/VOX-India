@@ -178,7 +178,7 @@ export default function App() {
         {typeof selectedProduct.pricePaise === "number" && <p className="product-price">{new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(selectedProduct.pricePaise/100)}</p>}
         <div className="product-enquiry">
           <h3>Ask our team about this product</h3>
-          {!session && <p className="catalogue-state">Please sign in with your customer account before sending an enquiry.</p>}
+          {!session && <p className="catalogue-state">Close this panel, sign in from the top navigation, then reopen this product to send your enquiry.</p>}
           <form onSubmit={submitEnquiry}>
             <label>Phone (optional)<input value={enquiryPhone} onChange={event => setEnquiryPhone(event.target.value)} maxLength={25}/></label>
             <label>Your question<textarea value={enquiryMessage} onChange={event => setEnquiryMessage(event.target.value)} maxLength={2000} rows={3} placeholder="Tell us about your project or what you would like to know."/></label>
