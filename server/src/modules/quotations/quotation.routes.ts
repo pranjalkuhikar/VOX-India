@@ -6,6 +6,7 @@ import { Lead } from "../leads/lead.model";
 import { Product } from "../products/product.model";
 import { Quotation } from "./quotation.model";
 import { notifyCustomerQuotationSent } from "../notifications/email.service";
+import { createNotifications } from "../notifications/notification.service";
 import { calculateQuotationTotals } from "./quotation.calculation";
 import { createQuotationSchema, quotationQuerySchema, reviseQuotationSchema, updateQuotationStatusSchema } from "./quotation.validation";
 
@@ -135,6 +136,19 @@ quotationRouter.patch("/:id/status", requireRoles("sales", "manager", "admin"), 
           validUntil: quotation.validUntil ?? null,
         });
       }
+      const recipients = [
+        (quotation.lead as unknown as { assignedTo?: mongoose.Types.ObjectId }).assignedTo,
+        quotation.createdBy,
+      ];
+      void createNotifications({
+        recipients,
+        excludeUserId: req.auth!.sub,
+        type: "quotation_sent",
+        title: "Quotation sent to customer",
+        message: `${quotation.quotationNumber} was sent for customer review.`,
+        link: "/#quotations",
+        entityId: quotation._id,
+      }).catch(error => console.error("[notifications] could not create sent notification", error));
     }
     res.json({ data: { quotation } });
   } catch (error) { next(error); }
