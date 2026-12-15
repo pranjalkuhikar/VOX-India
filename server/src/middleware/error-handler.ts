@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { AuthError } from "../modules/auth/auth.service";
 
 export const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  void _next;
   if (error instanceof AuthError) {
     res.status(error.status).json({ error: { code: error.code, message: error.message } });
     return;
