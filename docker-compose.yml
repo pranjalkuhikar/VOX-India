@@ -29,6 +29,9 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       EMAIL_FROM: ${EMAIL_FROM:-}
       CUSTOMER_APP_URL: ${CUSTOMER_APP_URL:-http://localhost/customer/}
+      VOX_BOOTSTRAP_ADMIN_NAME: ${VOX_BOOTSTRAP_ADMIN_NAME:-}
+      VOX_BOOTSTRAP_ADMIN_EMAIL: ${VOX_BOOTSTRAP_ADMIN_EMAIL:-}
+      VOX_BOOTSTRAP_ADMIN_PASSWORD: ${VOX_BOOTSTRAP_ADMIN_PASSWORD:-}
     depends_on:
       mongodb:
         condition: service_healthy
