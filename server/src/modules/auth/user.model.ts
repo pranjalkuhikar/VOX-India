@@ -7,6 +7,8 @@ const userSchema = new mongoose.Schema({
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: USER_ROLES, default: "customer", required: true },
   isActive: { type: Boolean, default: true, required: true },
+  passwordResetTokenHash: { type: String, select: false, default: null },
+  passwordResetExpiresAt: { type: Date, select: false, default: null },
 }, { timestamps: true, versionKey: false });
 
 export type UserDocument = InferSchemaType<typeof userSchema> & mongoose.Document;
