@@ -19,6 +19,8 @@ import { customerProjectRouter } from "./modules/customer/customer-project.route
 
 export const app = express();
 
+// The API is deployed behind one trusted Nginx reverse-proxy hop.
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors({

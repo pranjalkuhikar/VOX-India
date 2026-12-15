@@ -17,7 +17,8 @@ docker compose --profile production up --build -d
    - Customer: `http://localhost/customer/`
    - Employee workspace: `http://localhost/workspace/`
    - Management: `http://localhost/admin/`
-   - API health: `http://localhost/api/v1/health`
+   - API liveness: `http://localhost/api/v1/health`
+   - API readiness (includes MongoDB): `http://localhost/api/v1/health/ready`
 
 The API connects to the internal MongoDB service. MongoDB is exposed only on localhost for local administration. The named volume keeps database files when containers are recreated.
 

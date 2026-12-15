@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { Notification, type NotificationDocument } from "./notification.model";
+import { Notification } from "./notification.model";
 
 type CreateNotificationInput = {
   recipients: Array<string | mongoose.Types.ObjectId | null | undefined>;
