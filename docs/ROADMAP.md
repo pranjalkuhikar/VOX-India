@@ -42,7 +42,7 @@
 - [x] Live lead funnel, conversion, quotation and employee performance dashboard
 - [x] Accepted and pending quotation value reporting (INR)
 - [x] Product and dealer performance reporting in management dashboard
-- [ ] Employee activity and audit views
+- [x] Employee activity audit API with actor-scoped staff access and manager/admin visibility
 
 ## Production readiness
 - [x] Dockerized API and three frontend delivery with Nginx reverse proxy configuration
