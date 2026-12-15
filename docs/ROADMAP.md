@@ -5,7 +5,8 @@
 - [x] Express API shell and health endpoint
 - [x] Shared domain contracts
 - [ ] CI, linting and test coverage gates
-- [ ] Authentication, sessions and RBAC
+- [x] Authentication foundation, customer registration, login and role middleware
+- [ ] Refresh sessions, employee provisioning and account recovery
 
 ## Customer experience
 - [ ] Product catalogue, search and filters
