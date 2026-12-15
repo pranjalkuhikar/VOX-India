@@ -7,12 +7,13 @@ const AUDITED_ROLES = new Set(["sales", "operations", "manager", "admin"]);
 
 export function auditEmployeeActions(req: Request, res: Response, next: NextFunction) {
   if (!MUTATING_METHODS.has(req.method)) return next();
+  const requestPath = req.originalUrl.split("?")[0];
 
   res.on("finish", () => {
     const auth = req.auth;
     if (res.statusCode < 200 || res.statusCode >= 300 || !auth || !AUDITED_ROLES.has(auth.role)) return;
 
-    const segments = req.path.split("/").filter(Boolean).slice(2);
+    const segments = requestPath.split("/").filter(Boolean).slice(2);
     const resource = (segments[0] || "unknown").slice(0, 80);
     const resourceId = segments[1] && mongoose.isValidObjectId(segments[1])
       ? new mongoose.Types.ObjectId(segments[1]) : null;
@@ -26,7 +27,7 @@ export function auditEmployeeActions(req: Request, res: Response, next: NextFunc
       resource,
       resourceId,
       method: req.method,
-      path: req.path.slice(0, 300),
+      path: requestPath.slice(0, 300),
       statusCode: res.statusCode,
       ipAddress: req.ip?.slice(0, 64) ?? null,
       userAgent,
