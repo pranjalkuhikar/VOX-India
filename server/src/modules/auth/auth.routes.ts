@@ -122,7 +122,7 @@ authRouter.post("/logout", async (req, res, next) => {
 authRouter.post("/logout-all", requireAuth, async (req, res, next) => {
   try {
     await revokeAllUserSessions(req.auth!.sub);
-    clearRefreshCookie(res);
+    clearRefreshCookie(req, res);
     res.status(200).json({ data: { message: "All active sessions have been signed out." } });
   } catch (error) { next(error); }
 });
@@ -147,7 +147,7 @@ authRouter.post("/password-reset/confirm", recoveryLimiter, async (req, res, nex
   }
   try {
     await resetPassword(parsed.data.token, parsed.data.password);
-    clearRefreshCookie(res);
+    clearRefreshCookie(req, res);
     res.status(200).json({ data: { message: "Your password has been changed. Please sign in again." } });
   } catch (error) { next(error); }
 });
