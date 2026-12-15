@@ -47,3 +47,10 @@ The dashboards currently show clearly labelled demo figures. Do not treat them a
 ## Current authentication limitations
 
 The frontends keep the access token in application memory only; a page refresh signs the user out. Refresh-token rotation, server-side session revocation, password reset, email verification and production cookie/CSRF configuration are not implemented yet. Do not deploy this authentication foundation as a finished production identity system without completing those controls and a security review.
+
+
+## Automated follow-up reminders
+
+The API checks for due follow-ups once per minute after MongoDB connects. When an open lead reaches its `nextFollowUpAt` time, the assigned employee receives an in-app notification. Each lead and scheduled follow-up timestamp has a unique reminder key, so restarts or multiple API instances do not create duplicate reminders. Changing the follow-up date creates a new reminder schedule.
+
+The scheduler runs inside the API process. It is suitable for this initial single-service setup; for a larger deployment, move it to a dedicated worker or managed job queue. The API must remain running for reminders to be processed. Reminders are in-app only; no SMS or email reminder is sent.
