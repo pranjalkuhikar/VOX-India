@@ -12,7 +12,6 @@ async function mockLogin(page: Page, role = "manager") {
 test("customer can view a product, send an enquiry and save a material estimate", async ({ page }) => {
   await page.route("**/api/v1/products?**", route => route.fulfill({ json: { data: { products: [product], pagination: { page: 1, limit: 18, total: 1, pages: 1 } } } }));
   await page.route("**/api/v1/customer/quotations**", route => route.fulfill({ json: { data: { items: [] } } }));
-  await page.route("**/api/v1/customer/projects", route => route.fulfill({ json: { data: { projects: [] } } }));
   await page.route("**/api/v1/customer/projects", async route => {
     if (route.request().method() === "POST") {
       const body = route.request().postDataJSON();
