@@ -169,7 +169,7 @@ test("workspace uses custom follow-up clock/calendar and custom quotation valid-
 
   // Open New quotation form and verify custom Valid until DatePicker (no native input[type=date])
   await expect(page.locator('input[type="date"]')).toHaveCount(0);
-  await page.getByRole("button", { name: "+ New quotation" }).click();
+  await page.getByRole("button", { name: /New quotation/i }).click();
   await page.getByRole("button", { name: /Select expiry date/ }).click();
   const validDialog = page.getByRole("dialog", { name: "Valid until date" });
   await expect(validDialog).toBeVisible();
