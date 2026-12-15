@@ -5,6 +5,7 @@ import { requireAuth, requireRoles } from "../auth/auth.middleware";
 import { Lead } from "../leads/lead.model";
 import { Product } from "../products/product.model";
 import { Quotation } from "./quotation.model";
+import { notifyCustomerQuotationSent } from "../notifications/email.service";
 import { calculateQuotationTotals } from "./quotation.calculation";
 import { createQuotationSchema, quotationQuerySchema, reviseQuotationSchema, updateQuotationStatusSchema } from "./quotation.validation";
 
@@ -110,7 +111,7 @@ quotationRouter.patch("/:id/status", requireRoles("sales", "manager", "admin"), 
   const parsed = updateQuotationStatusSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, "VALIDATION_ERROR", "Invalid quotation status");
   try {
-    const quotation = await Quotation.findById(req.params.id).populate("lead", "assignedTo");
+    const quotation = await Quotation.findById(req.params.id).populate("lead", "assignedTo email customerName");
     if (!quotation) return fail(res, 404, "QUOTATION_NOT_FOUND", "Quotation not found");
     const lead = quotation.lead as unknown as { assignedTo?: mongoose.Types.ObjectId };
     if (req.auth!.role === "sales" && String(lead.assignedTo) !== req.auth!.sub) {
@@ -123,6 +124,18 @@ quotationRouter.patch("/:id/status", requireRoles("sales", "manager", "admin"), 
     if (!allowed) return fail(res, 409, "INVALID_STATUS_TRANSITION", "This quotation status change is not allowed");
     quotation.status = nextStatus;
     await quotation.save();
+    if (nextStatus === "sent") {
+      const customerLead = quotation.lead as unknown as { email?: string; customerName?: string };
+      if (customerLead.email) {
+        void notifyCustomerQuotationSent({
+          email: customerLead.email,
+          customerName: customerLead.customerName || "Customer",
+          quotationNumber: quotation.quotationNumber,
+          totalPaise: quotation.totalPaise,
+          validUntil: quotation.validUntil,
+        });
+      }
+    }
     res.json({ data: { quotation } });
   } catch (error) { next(error); }
 });
