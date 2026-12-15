@@ -11,11 +11,11 @@
 
 ## Customer experience
 - [x] Product catalogue API, customer listing, search and filters
-- [ ] Product detail pages and finish selection
+- [x] Product detail modal with catalogue details and authenticated enquiry submission
 - [ ] Saved projects
 - [ ] Room/project planner
 - [ ] Material estimator with transparent assumptions
-- [ ] Enquiry and quotation request flow
+- [x] Customer product enquiry routed to an active sales team member
 
 ## Employee workspace
 - [x] Lead inbox, creation, status updates and role-scoped assignment API
@@ -34,14 +34,14 @@
 - [x] Order creation with active-dealer/product checks and server-side price snapshots
 - [x] Order lifecycle tracking with validated status transitions
 - [x] Inventory API with low-stock filters and audited stock adjustments
-- [ ] Inventory management screens
-- [ ] Dealer and order management screens
+- [x] Inventory management screens with opening stock and audited adjustments
+- [x] Dealer directory and order management screens in employee workspace
 
 ## Management
 - [x] Manager/admin-only analytics API with date range validation
 - [x] Live lead funnel, conversion, quotation and employee performance dashboard
 - [x] Accepted and pending quotation value reporting (INR)
-- [ ] Product and dealer performance reporting
+- [x] Product and dealer performance reporting in management dashboard
 - [ ] Employee activity and audit views
 
 ## Production readiness
