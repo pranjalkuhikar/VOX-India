@@ -8,7 +8,8 @@ describe("customer project planning", () => {
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.wastagePercent).toBe(10);
   });
-  it("rejects unsafe dimensions and invalid product IDs", () => {
+  it("accepts a valid product ID and rejects invalid dimensions or IDs", () => {
+    expect(customerProjectSchema.safeParse({ name: "Room", spaceType: "other", coverage: "floor", lengthM: 4, widthM: 4, heightM: 3, productId: "507f1f77bcf86cd799439011" }).success).toBe(true);
     expect(customerProjectSchema.safeParse({ name: "Room", spaceType: "other", coverage: "floor", lengthM: 0, widthM: 4, heightM: 3 }).success).toBe(false);
     expect(customerProjectSchema.safeParse({ name: "Room", spaceType: "other", coverage: "floor", lengthM: 4, widthM: 4, heightM: 3, productId: "bad" }).success).toBe(false);
   });
