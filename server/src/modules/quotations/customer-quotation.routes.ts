@@ -5,6 +5,7 @@ import { requireAuth, requireRoles } from "../auth/auth.middleware";
 import { User } from "../auth/user.model";
 import { Lead } from "../leads/lead.model";
 import { Quotation } from "./quotation.model";
+import { notifyTeamQuotationDecision } from "../notifications/email.service";
 
 export const customerQuotationRouter = Router();
 customerQuotationRouter.use(requireAuth, requireRoles("customer"));
@@ -59,6 +60,17 @@ customerQuotationRouter.patch("/:id/decision", async (req, res, next) => {
       { new: true, runValidators: true },
     ).populate("lead", "customerName company").select("-revisions -createdBy").lean();
     if (!quotation) return fail(res, 409, "QUOTATION_NOT_DECISIONABLE", "This quotation is not available for a customer decision");
+
+    const lead = await Lead.findById(quotation.lead).select("assignedTo");
+    const staffIds = [lead?.assignedTo, quotation.createdBy].filter(Boolean);
+    const staff = staffIds.length ? await User.find({ _id: { $in: staffIds }, isActive: true }).select("email").lean() : [];
+    void notifyTeamQuotationDecision({
+      emails: staff.map(member => member.email),
+      customerName: user.name,
+      quotationNumber: quotation.quotationNumber,
+      decision: parsed.data.decision,
+      totalPaise: quotation.totalPaise,
+    });
     res.json({ data: { quotation } });
   } catch (error) { next(error); }
 });
