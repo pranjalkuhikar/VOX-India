@@ -45,6 +45,8 @@
 - [ ] Employee activity and audit views
 
 ## Production readiness
+- [x] Dockerized API and three frontend delivery with Nginx reverse proxy configuration
+- [x] Deployment and first-admin setup guide
 - [ ] Threat model and security review
 - [ ] Integration and end-to-end tests
 - [ ] Observability, alerting and backups
