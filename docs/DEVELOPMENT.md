@@ -12,7 +12,7 @@
 2. Start MongoDB with `docker compose up -d mongodb`, or set `MONGODB_URI` to your managed database.
 3. Run `npm install` at the repository root.
 4. (Optional) Configure `RESEND_API_KEY`, `EMAIL_FROM`, and `CUSTOMER_APP_URL` in the server environment to enable quotation email notifications. Without these values, email is safely skipped.
-4. Start the API and all three frontends with `npm run dev`.
+5. Start the API and all three frontends with `npm run dev`.
 
 Local URLs:
 
