@@ -12,7 +12,7 @@ const envSchema = z.object({
   EMAIL_FROM: z.string().default(""),
   CUSTOMER_APP_URL: z.string().url().default("http://localhost:5173"),
 }).superRefine((value, ctx) => {
-  if (value.NODE_ENV === "production" && value.JWT_ACCESS_SECRET === "local-development-secret-change-before-production") {
+  if (value.NODE_ENV === "production" && ["local-development-secret-change-before-production", "replace-with-a-long-random-secret-at-least-32-characters"].includes(value.JWT_ACCESS_SECRET)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["JWT_ACCESS_SECRET"], message: "Set a unique production JWT_ACCESS_SECRET" });
   }
 });
