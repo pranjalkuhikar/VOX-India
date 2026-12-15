@@ -9,6 +9,7 @@ const notificationSchema = new mongoose.Schema({
   message: { type: String, required: true, trim: true, maxlength: 500 },
   link: { type: String, trim: true, maxlength: 300, default: "/#quotations" },
   entityId: { type: mongoose.Schema.Types.ObjectId, default: null },
+  dedupeKey: { type: String, trim: true, unique: true, sparse: true },
   readAt: { type: Date, default: null, index: true },
 }, { timestamps: true, versionKey: false });
 
