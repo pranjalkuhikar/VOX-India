@@ -52,7 +52,7 @@ customerQuotationRouter.patch("/:id/decision", async (req, res, next) => {
   if (!parsed.success) return fail(res, 400, "VALIDATION_ERROR", "Choose accept or reject");
   try {
     const leadIds = await ownedLeadIds(req.auth!.sub);
-    const user = await User.findById(req.auth!.sub).select("_id isActive");
+    const user = await User.findById(req.auth!.sub).select("_id isActive name");
     if (!user?.isActive || !leadIds.length) return fail(res, 404, "QUOTATION_NOT_FOUND", "Quotation not found");
     const quotation = await Quotation.findOneAndUpdate(
       { _id: req.params.id, lead: { $in: leadIds }, status: "sent" },
@@ -62,7 +62,8 @@ customerQuotationRouter.patch("/:id/decision", async (req, res, next) => {
     if (!quotation) return fail(res, 409, "QUOTATION_NOT_DECISIONABLE", "This quotation is not available for a customer decision");
 
     const lead = await Lead.findById(quotation.lead).select("assignedTo");
-    const staffIds = [lead?.assignedTo, quotation.createdBy].filter(Boolean);
+    const originalQuotation = await Quotation.findById(quotation._id).select("createdBy").lean();
+    const staffIds = [lead?.assignedTo, originalQuotation?.createdBy].filter(Boolean);
     const staff = staffIds.length ? await User.find({ _id: { $in: staffIds }, isActive: true }).select("email").lean() : [];
     void notifyTeamQuotationDecision({
       emails: staff.map(member => member.email),
