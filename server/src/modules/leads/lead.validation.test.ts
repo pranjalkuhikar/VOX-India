@@ -10,7 +10,8 @@ describe("lead validation", () => {
     expect(result.success).toBe(true);
     if (result.success) expect(result.data.priority).toBe("normal");
   });
-  it("rejects invalid status and assignee IDs", () => {
+  it("accepts valid MongoDB ObjectIds and rejects invalid assignee IDs", () => {
+    expect(createLeadSchema.safeParse({ customerName: "Aarav Mehta", assignedTo: "507f1f77bcf86cd799439011" }).success).toBe(true);
     expect(updateLeadSchema.safeParse({ status: "pending" }).success).toBe(false);
     expect(createLeadSchema.safeParse({ customerName: "Aarav Mehta", assignedTo: "bad-id" }).success).toBe(false);
   });
