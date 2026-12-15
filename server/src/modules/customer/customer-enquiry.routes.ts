@@ -5,14 +5,14 @@ import { User } from "../auth/user.model";
 import { Lead } from "../leads/lead.model";
 
 export const customerEnquiryRouter = Router();
-const enquirySchema = z.object({
+export const customerEnquirySchema = z.object({
   productName: z.string().trim().min(2).max(120),
   message: z.string().trim().max(2000).optional().default(""),
   phone: z.string().trim().max(25).optional().default(""),
 });
 
 customerEnquiryRouter.post("/", requireAuth, requireRoles("customer"), async (req, res, next) => {
-  const parsed = enquirySchema.safeParse(req.body);
+  const parsed = customerEnquirySchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Please check your enquiry details" } });
   try {
     const customer = await User.findById(req.auth!.sub).select("name email");
