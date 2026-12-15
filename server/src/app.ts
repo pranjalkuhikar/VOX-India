@@ -13,6 +13,7 @@ import { notificationRouter } from "./modules/notifications/notification.routes"
 import { analyticsRouter } from "./modules/analytics/analytics.routes";
 import { dealerRouter } from "./modules/dealers/dealer.routes";
 import { orderRouter } from "./modules/orders/order.routes";
+import { inventoryRouter } from "./modules/inventory/inventory.routes";
 
 export const app = express();
 
@@ -36,6 +37,7 @@ app.use("/api/v1/notifications", notificationRouter);
 app.use("/api/v1/analytics", analyticsRouter);
 app.use("/api/v1/dealers", dealerRouter);
 app.use("/api/v1/orders", orderRouter);
+app.use("/api/v1/inventory", inventoryRouter);
 app.use((req, res) => {
   res.status(404).json({
     error: { code: "ROUTE_NOT_FOUND", message: `No route for ${req.method} ${req.path}` },
