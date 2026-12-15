@@ -12,9 +12,9 @@
 ## Customer experience
 - [x] Product catalogue API, customer listing, search and filters
 - [x] Product detail modal with catalogue details and authenticated enquiry submission
-- [ ] Saved projects
-- [ ] Room/project planner
-- [ ] Material estimator with transparent assumptions
+- [x] Saved customer projects with account-scoped ownership
+- [x] Room/project planner with saved dimensions and product selection
+- [x] Material estimator for floor area and four-wall coverage with configurable wastage
 - [x] Customer product enquiry routed to an active sales team member
 
 ## Employee workspace
