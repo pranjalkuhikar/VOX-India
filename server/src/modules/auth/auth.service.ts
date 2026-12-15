@@ -28,8 +28,8 @@ function equalHash(left: string, right: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-function signAccessToken(userId: string, role: UserRole): string {
-  return jwt.sign({ role }, env.JWT_ACCESS_SECRET, {
+function signAccessToken(userId: string, role: UserRole, sessionId: string): string {
+  return jwt.sign({ role, sid: sessionId }, env.JWT_ACCESS_SECRET, {
     subject: userId,
     expiresIn: env.JWT_ACCESS_TTL as jwt.SignOptions["expiresIn"],
     issuer: "vox-one-api",
@@ -53,7 +53,7 @@ export async function createAuthSession(user: { id: string; role: UserRole }, co
     userAgent: context.userAgent?.slice(0, 300) ?? null,
     ipAddress: context.ipAddress?.slice(0, 64) ?? null,
   });
-  return { accessToken: signAccessToken(user.id, user.role), refreshToken };
+  return { accessToken: signAccessToken(user.id, user.role, sessionId.toString()), refreshToken };
 }
 
 export async function rotateAuthSession(refreshToken: string, context: { userAgent?: string; ipAddress?: string }) {
@@ -94,7 +94,7 @@ export async function rotateAuthSession(refreshToken: string, context: { userAge
   }
 
   return {
-    accessToken: signAccessToken(user.id, user.role as UserRole),
+    accessToken: signAccessToken(user.id, user.role as UserRole, session._id.toString()),
     refreshToken: `${session._id.toString()}.${nextSecret}`,
     user: { id: user.id, name: user.name, email: user.email, role: user.role },
   };
