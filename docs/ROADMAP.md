@@ -49,7 +49,8 @@
 - [x] Deployment and first-admin setup guide
 - [ ] Formal threat model and independent security review
 - [x] Playwright browser smoke tests for customer enquiry/project planning, employee operations and management reports (API mocked)
-- [x] MongoDB-backed API integration tests using an isolated ephemeral database\n- [ ] Full browser end-to-end tests against a deployed test environment and shared test database
+- [x] MongoDB-backed API integration tests using an isolated ephemeral database
+- [ ] Full browser end-to-end tests against a deployed test environment and shared test database
 - [ ] Observability, alerting and backups
 - [ ] Accessibility and performance audit
 - [ ] User acceptance testing with real business stakeholders
