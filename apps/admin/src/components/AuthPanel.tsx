@@ -10,13 +10,14 @@ type Props = {
   allowedRoles: string[];
   allowRegistration?: boolean;
   initialOpen?: boolean;
+  session?: AuthSession | null;
   onAuthenticated?: (session: AuthSession) => void;
   onSignedOut?: () => void;
 };
 
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
 
-export default function AuthPanel({ appName, allowedRoles, allowRegistration = false, initialOpen = false, onAuthenticated, onSignedOut }: Props) {
+export default function AuthPanel({ appName, allowedRoles, allowRegistration = false, initialOpen = false, session = null, onAuthenticated, onSignedOut }: Props) {
   const [open, setOpen] = useState(initialOpen);
   const [mode, setMode] = useState<"login" | "register">("login");
   const [name, setName] = useState("");
@@ -68,17 +69,20 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     onSignedOut?.();
   }
 
+  const activeUser = session?.user ?? user;
+  const activeToken = session?.token ?? token;
+
   return <>
     <button className="auth-trigger" type="button" onClick={() => setOpen(!open)}>
-      {user ? user.name : "Sign in"}
+      {activeUser ? activeUser.name : "Sign in"}
     </button>
     {open && <section className="auth-panel" aria-label={appName + " account"}>
       <div className="auth-panel-head">
-        <div><small>VOX ONE · {appName.toUpperCase()}</small><h3>{user ? "Your account" : mode === "login" ? "Welcome back" : "Create an account"}</h3></div>
+        <div><small>VOX ONE · {appName.toUpperCase()}</small><h3>{activeUser ? "Your account" : mode === "login" ? "Welcome back" : "Create an account"}</h3></div>
         <button className="auth-close" type="button" onClick={() => setOpen(false)} aria-label="Close">×</button>
       </div>
-      {user ? <>
-        <p className="auth-user-name">{user.name}</p><p className="auth-user-meta">{user.email} · {user.role}</p>
+      {activeUser ? <>
+        <p className="auth-user-name">{activeUser.name}</p><p className="auth-user-meta">{activeUser.email} · {activeUser.role}</p>
         <p className="auth-note">Your access token stays in memory and is cleared when you sign out or refresh.</p>
         <button type="button" className="auth-submit" onClick={signOut}>Sign out</button>
       </> : <form onSubmit={submit}>
@@ -93,6 +97,6 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       {message && <p className="auth-message" role="status">{message}</p>}
     </section>}
     {open && <button className="auth-backdrop" type="button" aria-label="Close account panel" onClick={() => setOpen(false)} />}
-    {token && <span className="auth-live" aria-live="polite">Signed in</span>}
+    {activeToken && <span className="auth-live" aria-live="polite">Signed in</span>}
   </>;
 }
