@@ -4,7 +4,7 @@
 - [x] Monorepo and three application shells
 - [x] Express API shell and health endpoint
 - [x] Shared domain contracts
-- [x] CI gates for typecheck, build, unit tests and browser smoke tests (lint and coverage thresholds remain open)
+- [x] CI gates for typecheck, lint, build, unit tests, MongoDB-backed API integration tests and browser smoke tests (coverage thresholds remain open)
 - [x] Authentication foundation, customer registration, login and role middleware
 - [x] One-time initial admin bootstrap and admin-only staff provisioning
 - [ ] Refresh sessions, session revocation and account recovery
@@ -47,9 +47,9 @@
 ## Production readiness
 - [x] Dockerized API and three frontend delivery with Nginx reverse proxy configuration
 - [x] Deployment and first-admin setup guide
-- [ ] Threat model and security review
+- [ ] Formal threat model and independent security review
 - [x] Playwright browser smoke tests for customer enquiry/project planning, employee operations and management reports (API mocked)
-- [ ] Database integration tests and full end-to-end tests against a live test database
+- [x] MongoDB-backed API integration tests using an isolated ephemeral database\n- [ ] Full browser end-to-end tests against a deployed test environment and shared test database
 - [ ] Observability, alerting and backups
 - [ ] Accessibility and performance audit
 - [ ] User acceptance testing with real business stakeholders
