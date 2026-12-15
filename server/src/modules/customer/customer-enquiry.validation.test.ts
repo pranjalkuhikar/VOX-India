@@ -9,6 +9,6 @@ describe("customer enquiry validation", () => {
   });
   it("rejects missing product interest and oversized messages", () => {
     expect(customerEnquirySchema.safeParse({ productName: "" }).success).toBe(false);
-    expect(enquirySchema.safeParse({ productName: "Panels", message: "x".repeat(2001) }).success).toBe(false);
+    expect(customerEnquirySchema.safeParse({ productName: "Panels", message: "x".repeat(2001) }).success).toBe(false);
   });
 });
