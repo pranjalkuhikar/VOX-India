@@ -10,7 +10,6 @@ import { createQuotationSchema, quotationQuerySchema, updateQuotationStatusSchem
 
 export const quotationRouter = Router();
 const staffRoles = ["sales", "operations", "manager", "admin"] as const;
-const managers = ["manager", "admin"] as const;
 const fail = (res: import("express").Response, status: number, code: string, message: string) =>
   res.status(status).json({ error: { code, message } });
 
