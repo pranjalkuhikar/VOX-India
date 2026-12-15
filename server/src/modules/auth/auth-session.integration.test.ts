@@ -108,6 +108,26 @@ describe("secure authentication sessions", () => {
     expect(updated?.passwordResetTokenHash).toBeUndefined();
   });
 
+  it("revokes all active sessions across devices", async () => {
+    const first = await request(app).post(base + "/register").send({
+      name: "Multi Device", email: "multi@example.com", password: "a-long-password-for-test-123",
+    });
+    const second = await request(app).post(base + "/login").send({
+      email: "multi@example.com", password: "a-long-password-for-test-123",
+    });
+    expect(second.status).toBe(200);
+    const response = await request(app).post(base + "/logout-all")
+      .set("Authorization", "Bearer " + first.body.data.accessToken);
+    expect(response.status).toBe(200);
+    expect(await AuthSession.countDocuments({ revokedAt: null })).toBe(0);
+    const firstCheck = await request(app).get(base + "/me")
+      .set("Authorization", "Bearer " + first.body.data.accessToken);
+    const secondCheck = await request(app).get(base + "/me")
+      .set("Authorization", "Bearer " + second.body.data.accessToken);
+    expect(firstCheck.status).toBe(401);
+    expect(secondCheck.status).toBe(401);
+  });
+
   it("returns the same password-reset response for an unknown email", async () => {
     const response = await request(app).post(base + "/password-reset/request")
       .send({ email: "nobody@example.com" });
