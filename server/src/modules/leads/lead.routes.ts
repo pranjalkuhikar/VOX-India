@@ -57,7 +57,7 @@ leadRouter.get("/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-leadRouter.patch("/:id", async (req, res, next) => {
+leadRouter.patch("/:id", requireRoles("sales", "manager", "admin"), async (req, res, next) => {
   if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, "INVALID_LEAD_ID", "The lead ID is invalid");
   const parsed = updateLeadSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, "VALIDATION_ERROR", "Please check the lead changes");
@@ -77,7 +77,7 @@ leadRouter.patch("/:id", async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
-leadRouter.post("/:id/activities", async (req, res, next) => {
+leadRouter.post("/:id/activities", requireRoles("sales", "manager", "admin"), async (req, res, next) => {
   if (!mongoose.isValidObjectId(req.params.id)) return fail(res, 400, "INVALID_LEAD_ID", "The lead ID is invalid");
   const parsed = activitySchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 400, "VALIDATION_ERROR", "Activity note must contain 2 to 2,000 characters");
