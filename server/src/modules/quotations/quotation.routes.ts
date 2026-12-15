@@ -132,7 +132,7 @@ quotationRouter.patch("/:id/status", requireRoles("sales", "manager", "admin"), 
           customerName: customerLead.customerName || "Customer",
           quotationNumber: quotation.quotationNumber,
           totalPaise: quotation.totalPaise,
-          validUntil: quotation.validUntil,
+          validUntil: quotation.validUntil ?? null,
         });
       }
     }
