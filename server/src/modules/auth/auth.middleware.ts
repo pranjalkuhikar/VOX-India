@@ -5,11 +5,9 @@ import { env } from "../../config/env";
 import { User } from "./user.model";
 import type { AuthTokenPayload, UserRole } from "./auth.types";
 
-declare global {
-  namespace Express {
-    interface Request {
-      auth?: AuthTokenPayload;
-    }
+declare module "express-serve-static-core" {
+  interface Request {
+    auth?: AuthTokenPayload;
   }
 }
 
