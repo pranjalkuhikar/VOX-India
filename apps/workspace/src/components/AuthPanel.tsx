@@ -33,6 +33,9 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [devices, setDevices] = useState<Array<{id:string;userAgent:string|null;ipAddress:string|null;createdAt:string;lastUsedAt:string|null;expiresAt:string;current:boolean}>>([]);
+  const [devicesLoading, setDevicesLoading] = useState(false);
+  const [revokingId, setRevokingId] = useState("");
   const allowedRoleKey = allowedRoles.join("|");
   const clientId = appName.toLowerCase().includes("management") ? "management" : appName.toLowerCase().includes("employee") ? "workspace" : "customer";
   const activeUser = session?.user ?? user;
@@ -72,6 +75,30 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     const timer = window.setInterval(() => { void restoreSession(); }, 8 * 60 * 1000);
     return () => window.clearInterval(timer);
   }, [activeToken, restoreSession]);
+
+  useEffect(() => {
+    if (!open || !activeToken) return;
+    let cancelled = false;
+    setDevicesLoading(true);
+    fetch(`${API_URL}/api/v1/auth/sessions`, { headers: { Authorization: `Bearer ${activeToken}` } })
+      .then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error?.message || "Could not load active devices."); return result.data.sessions; })
+      .then(items => { if (!cancelled) setDevices(items); })
+      .catch(error => { if (!cancelled) setMessage(error instanceof Error ? error.message : "Could not load active devices."); })
+      .finally(() => { if (!cancelled) setDevicesLoading(false); });
+    return () => { cancelled = true; };
+  }, [open, activeToken]);
+
+  async function revokeDevice(id: string) {
+    setRevokingId(id);
+    try {
+      const response = await fetch(`${API_URL}/api/v1/auth/sessions/${encodeURIComponent(id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${activeToken}` } });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error?.message || "Could not revoke this device.");
+      if (result.data.current) { setToken(null); setUser(null); onSignedOut?.(); return; }
+      setDevices(items => items.filter(item => item.id !== id)); setMessage("Device signed out successfully.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not revoke this device."); }
+    finally { setRevokingId(""); }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
@@ -143,6 +170,14 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       {activeUser && mode !== "reset" ? <>
         <p className="auth-user-name">{activeUser.name}</p><p className="auth-user-meta">{activeUser.email} · {activeUser.role}</p>
         <p className="auth-note">Your session is protected by a secure, HttpOnly refresh cookie.</p>
+        <section aria-label="Active device sessions" style={{ marginTop: 16, borderTop: "1px solid #e5e9e5", paddingTop: 12 }}>
+          <strong>Active devices</strong>
+          {devicesLoading ? <p className="auth-note">Loading devices…</p> : devices.length === 0 ? <p className="auth-note">No active devices found.</p> : devices.map(device => <article key={device.id} style={{ border: "1px solid #e5e9e5", borderRadius: 8, padding: 10, marginTop: 8 }}>
+            <b>{device.userAgent?.includes("Android") ? "Android device" : device.userAgent?.includes("iPhone") ? "iPhone / iPad" : device.userAgent?.includes("Windows") ? "Windows device" : device.userAgent?.includes("Mac") ? "Mac device" : "Browser / device"}</b> {device.current && <small>(This device)</small>}
+            <p className="auth-note">IP: {device.ipAddress || "Not available"}</p><p className="auth-note">Last active: {new Date(device.lastUsedAt || device.createdAt).toLocaleString()}</p>
+            <button type="button" className="auth-switch" disabled={!!revokingId} onClick={() => void revokeDevice(device.id)}>{revokingId === device.id ? "Revoking…" : device.current ? "Sign out this device" : "Revoke device"}</button>
+          </article>)}
+        </section>
         <button type="button" className="auth-submit" disabled={busy} onClick={() => void signOut(false)}>Sign out</button>
         <button type="button" className="auth-switch" disabled={busy} onClick={() => void signOut(true)}>Sign out on all devices</button>
       </> : <form onSubmit={submit}>

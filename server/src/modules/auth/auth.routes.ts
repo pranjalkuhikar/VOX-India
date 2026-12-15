@@ -10,6 +10,8 @@ import {
   loginSchema, provisionUserSchema, registerSchema, passwordResetRequestSchema, passwordResetConfirmSchema,
 } from "./auth.validation";
 import { User } from "./user.model";
+import { AuthSession } from "./auth-session.model";
+import mongoose from "mongoose";
 
 export const authRouter = Router();
 const authLimiter = rateLimit({
@@ -160,6 +162,40 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
       return;
     }
     res.status(200).json({ data: { user: { id: user.id, name: user.name, email: user.email, role: user.role } } });
+  } catch (error) { next(error); }
+});
+
+
+authRouter.get("/sessions", requireAuth, async (req, res, next) => {
+  try {
+    const now = new Date();
+    const sessions = await AuthSession.find({
+      user: req.auth!.sub, revokedAt: null, expiresAt: { $gt: now },
+    }).sort({ lastUsedAt: -1, createdAt: -1 }).select("_id userAgent ipAddress createdAt updatedAt lastUsedAt expiresAt").lean();
+    res.status(200).json({ data: { sessions: sessions.map(item => ({
+      id: String(item._id), userAgent: item.userAgent ?? null, ipAddress: item.ipAddress ?? null,
+      createdAt: item.createdAt, lastUsedAt: item.lastUsedAt ?? null, expiresAt: item.expiresAt,
+      current: String(item._id) === req.auth!.sid,
+    })) } });
+  } catch (error) { next(error); }
+});
+
+authRouter.delete("/sessions/:sessionId", requireAuth, async (req, res, next) => {
+  if (!mongoose.isValidObjectId(req.params.sessionId)) {
+    res.status(400).json({ error: { code: "INVALID_SESSION_ID", message: "The session ID is invalid." } });
+    return;
+  }
+  try {
+    const revoked = await AuthSession.findOneAndUpdate(
+      { _id: req.params.sessionId, user: req.auth!.sub, revokedAt: null, expiresAt: { $gt: new Date() } },
+      { $set: { revokedAt: new Date() } },
+      { new: true },
+    ).select("_id");
+    if (!revoked) {
+      res.status(404).json({ error: { code: "SESSION_NOT_FOUND", message: "The active session was not found." } });
+      return;
+    }
+    res.status(200).json({ data: { id: String(revoked._id), revoked: true, current: String(revoked._id) === req.auth!.sid } });
   } catch (error) { next(error); }
 });
 
