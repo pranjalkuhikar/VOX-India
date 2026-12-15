@@ -48,7 +48,8 @@
 - [x] Dockerized API and three frontend delivery with Nginx reverse proxy configuration
 - [x] Deployment and first-admin setup guide
 - [ ] Threat model and security review
-- [ ] Integration and end-to-end tests
+- [x] Playwright browser smoke tests for customer enquiry/project planning, employee operations and management reports (API mocked)
+- [ ] Database integration tests and full end-to-end tests against a live test database
 - [ ] Observability, alerting and backups
 - [ ] Accessibility and performance audit
 - [ ] User acceptance testing with real business stakeholders
