@@ -25,7 +25,9 @@
 - [ ] Automated follow-up reminders and notifications
 - [x] Quotation creation API with product price snapshots, integer-paise totals and status workflow (initial version)
 - [x] Employee workspace quotation creation and status actions (initial version)
-- [ ] Quotation revision history, PDF export and delivery
+- [x] Quotation revision history with previous-version snapshots
+- [x] Printable quotation document with browser Save as PDF
+- [ ] Email delivery and approval workflows
 - [ ] Dealer directory and order tracking
 
 ## Management
