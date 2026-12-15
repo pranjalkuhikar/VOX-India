@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import request from "supertest";
 import { app } from "../../app";
@@ -9,6 +9,7 @@ import { Dealer } from "../dealers/dealer.model";
 import { Inventory } from "../inventory/inventory.model";
 import { Order } from "./order.model";
 import { Product } from "../products/product.model";
+import { User } from "../auth/user.model";
 
 let mongo: MongoMemoryServer;
 const managerId = new mongoose.Types.ObjectId();
@@ -44,7 +45,7 @@ describe("dealer, inventory and order API integration", () => {
     await mongo.stop();
   });
 
-  it("requires authentication and enforces manager-only dealer creation", async () => {
+  it("rejects disabled accounts even when their JWT has not expired", async () => {\n    const disabledId = new mongoose.Types.ObjectId();\n    await User.create({ _id: disabledId, name: "Disabled Manager", email: "disabled@integration.test", passwordHash: "not-used", role: "manager", isActive: false });\n    const disabledToken = jwt.sign({ role: "manager" }, env.JWT_ACCESS_SECRET, {\n      subject: disabledId.toString(), issuer: "vox-one-api", audience: "vox-one-apps", expiresIn: "10m",\n    });\n    const response = await request(app).get("/api/v1/dealers").set(auth(disabledToken));\n    expect(response.status).toBe(401);\n    expect(response.body.error.code).toBe("ACCOUNT_UNAVAILABLE");\n  });\n\n  it("requires authentication and enforces manager-only dealer creation", async () => {
     const anonymous = await request(app).get("/api/v1/dealers");
     expect(anonymous.status).toBe(401);
 
