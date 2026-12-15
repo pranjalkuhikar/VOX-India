@@ -48,7 +48,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       const result = (await response.json()) as AuthResult;
       if (!result.data || !allowedRoleKey.split("|").includes(result.data.user.role)) {
         setToken(null); setUser(null); onSignedOut?.();
-        await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: clientHeaders });
+        await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: { "X-VOX-Client": clientId } });
         return;
       }
       const next = { token: result.data.accessToken, user: result.data.user };
@@ -88,7 +88,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       }
       if (mode === "reset") {
         const response = await fetch(`${API_URL}/api/v1/auth/password-reset/confirm`, {
-          method: "POST", credentials: "include", headers: { "Content-Type": "application/json", ...clientHeaders },
+          method: "POST", credentials: "include", headers: { "Content-Type": "application/json", "X-VOX-Client": clientId },
           body: JSON.stringify({ token: resetToken, password }),
         });
         const result = await response.json();
