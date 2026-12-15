@@ -10,7 +10,7 @@ type Lead = {
   priority: string; nextFollowUpAt?: string | null; notes?: string;
   assignedTo?: { name?: string; email?: string }; activities?: { note: string; createdAt: string }[];
 };
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const statuses = ["new", "contacted", "qualified", "quotation", "won", "lost"] as const;
 
 export default function App() {
