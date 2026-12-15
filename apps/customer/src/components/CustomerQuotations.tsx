@@ -14,7 +14,7 @@ type Quotation = {
   notes?: string;
   customerDecisionAt?: string | null;
 };
-const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
 
 export default function CustomerQuotations({ session }: { session: AuthSession }) {
