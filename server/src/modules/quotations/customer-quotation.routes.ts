@@ -5,6 +5,7 @@ import { requireAuth, requireRoles } from "../auth/auth.middleware";
 import { User } from "../auth/user.model";
 import { Lead } from "../leads/lead.model";
 import { Quotation } from "./quotation.model";
+import { notifyTeamQuotationDecision } from "../notifications/email.service";
 
 export const customerQuotationRouter = Router();
 customerQuotationRouter.use(requireAuth, requireRoles("customer"));
@@ -51,7 +52,7 @@ customerQuotationRouter.patch("/:id/decision", async (req, res, next) => {
   if (!parsed.success) return fail(res, 400, "VALIDATION_ERROR", "Choose accept or reject");
   try {
     const leadIds = await ownedLeadIds(req.auth!.sub);
-    const user = await User.findById(req.auth!.sub).select("_id isActive");
+    const user = await User.findById(req.auth!.sub).select("_id isActive name");
     if (!user?.isActive || !leadIds.length) return fail(res, 404, "QUOTATION_NOT_FOUND", "Quotation not found");
     const quotation = await Quotation.findOneAndUpdate(
       { _id: req.params.id, lead: { $in: leadIds }, status: "sent" },
@@ -59,6 +60,19 @@ customerQuotationRouter.patch("/:id/decision", async (req, res, next) => {
       { new: true, runValidators: true },
     ).populate("lead", "customerName company").select("-revisions -createdBy").lean();
     if (!quotation) return fail(res, 409, "QUOTATION_NOT_DECISIONABLE", "This quotation is not available for a customer decision");
+
+    const leadId = (quotation.lead as unknown as { _id: mongoose.Types.ObjectId })._id;
+    const lead = await Lead.findById(leadId).select("assignedTo");
+    const originalQuotation = await Quotation.findById(quotation._id).select("createdBy").lean();
+    const staffIds = [lead?.assignedTo, originalQuotation?.createdBy].filter(Boolean);
+    const staff = staffIds.length ? await User.find({ _id: { $in: staffIds }, isActive: true }).select("email").lean() : [];
+    void notifyTeamQuotationDecision({
+      emails: staff.map(member => member.email),
+      customerName: user.name,
+      quotationNumber: quotation.quotationNumber,
+      decision: parsed.data.decision,
+      totalPaise: quotation.totalPaise,
+    });
     res.json({ data: { quotation } });
   } catch (error) { next(error); }
 });

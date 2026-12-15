@@ -45,7 +45,7 @@ Quotation numbers use a unique `VOX-YYYY-XXXXXXXX` format. New quotations start 
 
 ## Current limitations
 
-Email delivery, discount handling and approval workflows and a customer-facing quote acceptance flow are not implemented. PDF export uses the browser print dialog (choose Save as PDF); it is not a digitally signed or tax-validated invoice. This is an independent product concept, not connected to VOX India production systems. Use approved test data only.
+Email delivery is optional and uses Resend when configured. Customer email is sent when staff mark a quotation as sent; assigned staff and the quotation creator are notified when the customer accepts or rejects. Delivery is best-effort and does not roll back a quotation status change. Discount handling and approval workflows remain outside this version. PDF export uses the browser print dialog (choose Save as PDF); it is not a digitally signed or tax-validated invoice. This is an independent product concept, not connected to VOX India production systems. Use approved test data only.
 
 ## Customer quotation access
 
@@ -57,4 +57,14 @@ Customer routes use the `/api/v1/customer/quotations` prefix and require a custo
 | GET | `/api/v1/customer/quotations/:id` | Read one of the customer's quotations |
 | PATCH | `/api/v1/customer/quotations/:id/decision` | Accept or reject a sent quotation |
 
-Decision body: `{ "decision": "accepted" }` or `{ "decision": "rejected" }`. The API only changes quotations currently in `sent` status, records the decision timestamp and customer account, and uses an atomic conditional update to prevent a second conflicting decision. The customer must register or sign in with the same email address recorded on their lead. This workflow does not send email notifications or create a legally binding contract.
+Decision body: `{ "decision": "accepted" }` or `{ "decision": "rejected" }`. The API only changes quotations currently in `sent` status, records the decision timestamp and customer account, and uses an atomic conditional update to prevent a second conflicting decision. The customer must register or sign in with the same email address recorded on their lead. Customer decisions are sent to the assigned team members by email when transactional email is configured. The workflow does not create a legally binding contract.
+
+
+## Transactional email notifications
+
+Email is disabled unless both `RESEND_API_KEY` and `EMAIL_FROM` are configured on the API server. Verify the sender domain in Resend before using a production sender address. Configure `CUSTOMER_APP_URL` so customer email buttons open the correct customer portal.
+
+- When staff move a quotation from draft to sent, the customer email on the linked lead receives a review notification.
+- When the customer accepts or rejects a sent quotation, the lead's assigned staff member and quotation creator receive a decision notification.
+- Email delivery is best-effort. Provider/network errors are logged without exposing recipient addresses or API credentials and do not undo the saved business action.
+- This implementation does not include retries, delivery webhooks, bounce tracking, or an in-app notification inbox. Do not use real customer addresses until the sender domain and privacy/compliance requirements have been approved.
