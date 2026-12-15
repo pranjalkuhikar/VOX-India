@@ -50,7 +50,7 @@ function readRefreshCookie(req: Request): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(";")) {
     const separator = part.indexOf("=");
-    if (separator < 0 || part.slice(0, separator).trim() !== REFRESH_COOKIE) continue;
+    if (separator < 0 || part.slice(0, separator).trim() !== refreshCookieName(req)) continue;
     try { return decodeURIComponent(part.slice(separator + 1).trim()); } catch { return undefined; }
   }
   return undefined;
@@ -102,7 +102,7 @@ authRouter.post("/refresh", async (req, res, next) => {
   }
   try {
     const result = await rotateAuthSession(refreshToken, requestContext(req));
-    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.cookie(refreshCookieName(req), result.refreshToken, cookieOptions());
     res.status(200).json({ data: { accessToken: result.accessToken, user: result.user } });
   } catch (error) {
     clearRefreshCookie(req, res);
@@ -114,7 +114,7 @@ authRouter.post("/logout", async (req, res, next) => {
   if (!verifyCookieRequestOrigin(req, res)) return;
   try {
     await revokeAuthSession(readRefreshCookie(req));
-    clearRefreshCookie(res);
+    clearRefreshCookie(req, res);
     res.status(200).json({ data: { message: "You have signed out." } });
   } catch (error) { next(error); }
 });
