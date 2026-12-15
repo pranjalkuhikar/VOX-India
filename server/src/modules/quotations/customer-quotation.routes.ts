@@ -61,7 +61,8 @@ customerQuotationRouter.patch("/:id/decision", async (req, res, next) => {
     ).populate("lead", "customerName company").select("-revisions -createdBy").lean();
     if (!quotation) return fail(res, 409, "QUOTATION_NOT_DECISIONABLE", "This quotation is not available for a customer decision");
 
-    const lead = await Lead.findById(quotation.lead).select("assignedTo");
+    const leadId = (quotation.lead as unknown as { _id: mongoose.Types.ObjectId })._id;
+    const lead = await Lead.findById(leadId).select("assignedTo");
     const originalQuotation = await Quotation.findById(quotation._id).select("createdBy").lean();
     const staffIds = [lead?.assignedTo, originalQuotation?.createdBy].filter(Boolean);
     const staff = staffIds.length ? await User.find({ _id: { $in: staffIds }, isActive: true }).select("email").lean() : [];
