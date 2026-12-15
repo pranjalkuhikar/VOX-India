@@ -7,7 +7,7 @@
 - [x] CI gates for typecheck, lint, build, unit tests, MongoDB-backed API integration tests and browser smoke tests (coverage thresholds remain open)
 - [x] Authentication foundation, customer registration, login and role middleware
 - [x] One-time initial admin bootstrap and admin-only staff provisioning
-- [ ] Refresh sessions, session revocation and account recovery
+- [x] Rotating refresh sessions, per-session and all-device revocation, and one-time password recovery
 
 ## Customer experience
 - [x] Product catalogue API, customer listing, search and filters
