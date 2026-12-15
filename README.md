@@ -47,7 +47,7 @@ Requirements: Node.js 20+, npm 10+, and MongoDB 7+ (local or hosted).
 3. Start MongoDB (or use Docker): `docker compose up -d mongodb`
 4. For the first administrator only, securely set `VOX_BOOTSTRAP_ADMIN_NAME`, `VOX_BOOTSTRAP_ADMIN_EMAIL` and `VOX_BOOTSTRAP_ADMIN_PASSWORD` (16+ characters), then run `npm run bootstrap:admin --workspace @vox/server`. The script refuses to create another admin if one already exists.\n5. Start all apps: `npm run dev`
 
-The API runs on `http://localhost:4000`; the three Vite apps use ports 5173, 5174 and 5175.
+The API runs on `http://localhost:4000`; the customer, employee and management apps run at `http://localhost:5173/customer/`, `http://localhost:5174/workspace/` and `http://localhost:5175/admin/`.
 
 ## Scripts
 
@@ -68,4 +68,21 @@ The API runs on `http://localhost:4000`; the three Vite apps use ports 5173, 517
 
 ## Project status
 
-The repository now includes customer registration/login, employee and management login gates, JWT verification, role-based API access, a one-time admin bootstrap and admin-only staff provisioning. The dashboards still contain illustrative sample data; business workflows and real reporting APIs are not complete.
+The repository now includes a live customer catalogue, product details and enquiries, saved project planning with material estimates, employee lead and quotation workflows, dealer and order management, inventory tracking with stock reservation, and management analytics for leads, quotations, products and dealers. These features use the VOX One database; they are not official VOX India reporting.
+
+## Container deployment
+
+A Docker/Nginx deployment setup is included. For a production-like local run, copy `.env.example` to `.env`, set a unique `JWT_ACCESS_SECRET`, then run:
+
+```bash
+docker compose --profile production up --build -d
+```
+
+Open `http://localhost/customer/`, `http://localhost/workspace/` and `http://localhost/admin/`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for first-admin setup and public-launch requirements.
+
+## Important readiness limits
+
+- Orders require an active dealer, active product and enough recorded inventory. Stock is reserved on order creation and restored when an order is cancelled.
+- Material estimates are planning estimates only; confirm actual product coverage, installation method and wastage with the supplier.
+- CI typecheck/build/unit tests run on pull requests. Live database testing, full browser end-to-end coverage, production hosting, security review and VOX India stakeholder approval are still required.
+- Do not add real VOX India customer, dealer, pricing or business data without permission.
