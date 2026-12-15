@@ -7,7 +7,7 @@ type QuotationItem = { product: string | ProductOption; sku: string; productName
 type Quotation = {
   _id: string; quotationNumber: string; status: "draft" | "sent" | "accepted" | "rejected" | "expired";
   lead: LeadOption | string; items: QuotationItem[]; subtotalPaise: number; taxPaise: number;
-  totalPaise: number; taxRateBps: number; validUntil?: string | null; createdAt: string;
+  totalPaise: number; taxRateBps: number; validUntil?: string | null; createdAt: string; revisionNumber?: number;\n  notes?: string; revisions?: Array<{ revisionNumber: number; totalPaise: number; reason: string; changedAt: string; items: QuotationItem[] }>;
 };
 type DraftItem = { productId: string; quantity: number };
 
@@ -26,7 +26,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
   const [notes, setNotes] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState("");\n  const [selectedQuotation, setSelectedQuotation] = useState<Quotation | null>(null);\n  const [revisionItems, setRevisionItems] = useState<DraftItem[]>([]);\n  const [revisionReason, setRevisionReason] = useState("");\n  const [revisionTax, setRevisionTax] = useState("18");
   const canCreate = ["sales", "manager", "admin"].includes(session.user.role);
   const canChangeStatus = canCreate;
 
@@ -89,7 +89,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
     finally { setBusy(false); }
   }
 
-  async function updateStatus(quotation: Quotation, next: string) {
+  function openQuotation(quotation: Quotation) {\n    setSelectedQuotation(quotation);\n    setRevisionItems(quotation.items.map(item => ({ productId: typeof item.product === "string" ? item.product : item.product._id, quantity: item.quantity })));\n    setRevisionReason("");\n    setRevisionTax(String(quotation.taxRateBps / 100));\n  }\n\n  async function saveRevision(event: React.FormEvent<HTMLFormElement>) {\n    event.preventDefault();\n    if (!selectedQuotation) return;\n    setBusy(true); setMessage("");\n    try {\n      await request(`/quotations/${selectedQuotation._id}/revisions`, { method: "POST", body: JSON.stringify({ items: revisionItems, taxRateBps: Math.round(Number(revisionTax) * 100), reason: revisionReason }) });\n      setSelectedQuotation(null); await load(); setMessage("New quotation revision saved as a draft.");\n    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save revision"); }\n    finally { setBusy(false); }\n  }\n\n  async function updateStatus(quotation: Quotation, next: string) {
     try {
       await request(`/quotations/${quotation._id}/status`, { method: "PATCH", body: JSON.stringify({ status: next }) });
       await load(); setMessage(`Quotation ${quotation.quotationNumber} updated.`);
@@ -128,7 +128,7 @@ export default function QuotationManager({ session }: { session: AuthSession }) 
         const lead = typeof quotation.lead === "string" ? null : quotation.lead;
         const next = quotation.status === "draft" ? "sent" : quotation.status === "sent" ? "accepted" : "";
         return <article className="quotation-row" key={quotation._id}>
-          <div><b>{quotation.quotationNumber}</b><small>{lead?.customerName || "Customer lead"} · {quotation.items.length} item(s)</small><small>Created {new Date(quotation.createdAt).toLocaleDateString("en-IN")}</small></div>
+          <div><b>{quotation.quotationNumber} · v{quotation.revisionNumber || 1}</b><small>{lead?.customerName || "Customer lead"} · {quotation.items.length} item(s)</small><small>Created {new Date(quotation.createdAt).toLocaleDateString("en-IN")}</small><button className="text-button" onClick={() => openQuotation(quotation)}>View / PDF / revisions</button></div>
           <div className="quotation-row-items">{quotation.items.map((item, index) => <small key={index}>{item.productName} × {item.quantity}</small>)}</div>
           <div className="quotation-total"><small>Total incl. tax</small><b>{money(quotation.totalPaise)}</b></div>
           <div className="quotation-status"><span className={`quotation-pill ${quotation.status}`}>{quotation.status}</span>{canChangeStatus && next && <button className="text-button" onClick={() => void updateStatus(quotation, next)}>{next === "sent" ? "Mark sent" : "Mark accepted"}</button>}</div>
