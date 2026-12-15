@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import AuthPanel from "./components/AuthPanel";
+import AuthPanel, { type AuthSession } from "./components/AuthPanel";
+import CustomerQuotations from "./components/CustomerQuotations";
 
 type Product = {
   _id: string;
@@ -30,6 +31,7 @@ export default function App() {
   const [category, setCategory] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
   const [catalogueError, setCatalogueError] = useState("");
+  const [session, setSession] = useState<AuthSession | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,7 +65,7 @@ export default function App() {
   const showDemoCollections = !loading && products.length === 0 && !activeQuery;
 
   return <main className="shell customer">
-    <nav className="nav"><a className="brand" href="/">VOX<span>ONE</span></a><div className="navlinks"><a href="#collections">Collections</a><a href="#projects">My projects</a><a href="#contact">Contact</a></div><AuthPanel appName="Customer" allowedRoles={["customer"]} allowRegistration /></nav>
+    <nav className="nav"><a className="brand" href="/">VOX<span>ONE</span></a><div className="navlinks"><a href="#collections">Collections</a><a href="#projects">My projects</a><a href="#contact">Contact</a></div><AuthPanel appName="Customer" allowedRoles={["customer"]} allowRegistration onAuthenticated={setSession} onSignedOut={() => setSession(null)} /></nav>
     <section className="hero"><p className="eyebrow">MATERIALS FOR BETTER SPACES</p><h1>Make room for<br/><em>your vision.</em></h1><p className="sub">Discover surfaces, explore possibilities and plan your next project with VOX One.</p><div className="actions"><a className="primary-link" href="#collections">Explore products</a><a href="#projects">Plan a project ↗</a></div><div className="hero-note">DESIGN STARTS WITH THE RIGHT MATERIAL.</div></section>
     <section id="collections" className="section">
       <div className="section-head"><div><p className="eyebrow">FIND YOUR FINISH</p><h2>Explore collections</h2></div><span className="catalogue-count">{products.length ? `${products.length} products` : "Product discovery"}</span></div>
@@ -83,6 +85,7 @@ export default function App() {
       </div>
       {showDemoCollections && <p className="catalogue-footnote">These are sample collection categories. Published products will appear here when added by an administrator.</p>}
     </section>
+    {session && <CustomerQuotations session={session} />}
     <section id="projects" className="callout"><div><p className="eyebrow">YOUR SPACE, YOUR WAY</p><h2>Have a project in mind?</h2><p>Save ideas, estimate materials and send an enquiry to the team.</p></div><button>Start a project ↗</button></section>
     <footer id="contact">VOX ONE <span>Independent product concept · Not an official VOX India service</span></footer>
   </main>;
