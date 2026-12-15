@@ -61,6 +61,11 @@ describe("dealer, inventory and order API integration", () => {
     const response = await request(app).get("/api/v1/dealers").set(auth(disabledToken));
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("ACCOUNT_UNAVAILABLE");
+
+    await User.updateOne({ _id: managerId }, { $set: { role: "sales" } });
+    const demoted = await request(app).get("/api/v1/dealers").set(auth(managerToken));
+    expect(demoted.status).toBe(401);
+    expect(demoted.body.error.code).toBe("ACCOUNT_UNAVAILABLE");
   });
 
   it("requires authentication and enforces manager-only dealer creation", async () => {
