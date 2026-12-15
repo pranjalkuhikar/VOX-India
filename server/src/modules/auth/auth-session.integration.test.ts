@@ -151,6 +151,61 @@ describe("secure authentication sessions", () => {
     expect(workspaceRefresh.status).toBe(200);
   });
 
+
+  it("lists only the signed-in user's active sessions and marks the current device", async () => {
+    const first = await request(app).post(base + "/register").set("X-VOX-Client", "customer").send({
+      name: "Session Owner", email: "owner@example.com", password: "a-long-password-for-test-123",
+    });
+    const second = await request(app).post(base + "/login").set("X-VOX-Client", "workspace").send({
+      email: "owner@example.com", password: "a-long-password-for-test-123",
+    });
+    const response = await request(app).get(base + "/sessions").set("Authorization", "Bearer " + first.body.data.accessToken);
+    expect(response.status).toBe(200);
+    expect(response.body.data.sessions).toHaveLength(2);
+    expect(response.body.data.sessions.filter((item: { current: boolean }) => item.current)).toHaveLength(1);
+    expect(response.body.data.sessions.every((item: { id: string; userAgent?: string }) => item.id && item.userAgent !== undefined)).toBe(true);
+    const otherUser = await request(app).post(base + "/register").send({
+      name: "Other User", email: "other@example.com", password: "a-long-password-for-test-123",
+    });
+    const otherList = await request(app).get(base + "/sessions").set("Authorization", "Bearer " + otherUser.body.data.accessToken);
+    expect(otherList.body.data.sessions).toHaveLength(1);
+    expect(second.status).toBe(200);
+  });
+
+  it("revokes only an owned session and immediately invalidates its access token", async () => {
+    const owner = await request(app).post(base + "/register").send({
+      name: "Session Owner", email: "revoke-owner@example.com", password: "a-long-password-for-test-123",
+    });
+    const other = await request(app).post(base + "/register").send({
+      name: "Other User", email: "revoke-other@example.com", password: "a-long-password-for-test-123",
+    });
+    const ownedSession = await AuthSession.findOne({ user: (await User.findOne({ email: "revoke-owner@example.com" }))!._id });
+    const otherSession = await AuthSession.findOne({ user: (await User.findOne({ email: "revoke-other@example.com" }))!._id });
+    const forbidden = await request(app).delete(base + "/sessions/" + String(otherSession!._id))
+      .set("Authorization", "Bearer " + owner.body.data.accessToken);
+    expect(forbidden.status).toBe(404);
+    const revoked = await request(app).delete(base + "/sessions/" + String(ownedSession!._id))
+      .set("Authorization", "Bearer " + owner.body.data.accessToken);
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.data.current).toBe(true);
+    const protectedRequest = await request(app).get(base + "/me").set("Authorization", "Bearer " + owner.body.data.accessToken);
+    expect(protectedRequest.status).toBe(401);
+    expect((await AuthSession.findById(ownedSession!._id))?.revokedAt).toBeTruthy();
+    expect((await AuthSession.findById(otherSession!._id))?.revokedAt).toBeNull();
+    expect(other.status).toBe(201);
+  });
+
+  it("rejects malformed and already-revoked session IDs", async () => {
+    const registered = await request(app).post(base + "/register").send({
+      name: "Session Owner", email: "invalid-session@example.com", password: "a-long-password-for-test-123",
+    });
+    const auth = { Authorization: "Bearer " + registered.body.data.accessToken };
+    expect((await request(app).delete(base + "/sessions/not-an-id").set(auth)).status).toBe(400);
+    const id = String((await AuthSession.findOne({ user: (await User.findOne({ email: "invalid-session@example.com" }))!._id }))!._id);
+    expect((await request(app).delete(base + "/sessions/" + id).set(auth)).status).toBe(200);
+    expect((await request(app).delete(base + "/sessions/" + id).set(auth)).status).toBe(404);
+  });
+
   it("returns the same password-reset response for an unknown email", async () => {
     const response = await request(app).post(base + "/password-reset/request")
       .send({ email: "nobody@example.com" });
