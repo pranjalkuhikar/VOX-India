@@ -30,7 +30,10 @@
 - [x] Printable quotation document with browser Save as PDF
 - [x] Quotation email notifications (optional Resend integration)
 - [x] Customer quotation review and accept / reject workflow
-- [ ] Dealer directory and order tracking
+- [x] Dealer directory API with manager/admin CRUD and staff read access
+- [x] Order creation with active-dealer/product checks and server-side price snapshots
+- [x] Order lifecycle tracking with validated status transitions
+- [ ] Dealer and order management screens
 
 ## Management
 - [x] Manager/admin-only analytics API with date range validation
