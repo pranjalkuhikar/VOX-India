@@ -10,7 +10,7 @@
 - [ ] Refresh sessions, session revocation and account recovery
 
 ## Customer experience
-- [ ] Product catalogue, search and filters
+- [x] Product catalogue API, customer listing, search and filters
 - [ ] Product detail pages and finish selection
 - [ ] Saved projects
 - [ ] Room/project planner
@@ -28,7 +28,7 @@
 - [ ] KPI overview with date filters
 - [ ] Lead funnel and conversion reporting
 - [ ] Sales and quotation analytics
-- [ ] Product and dealer performance
+- [ ] Product and dealer performance reporting
 - [ ] Employee activity and audit views
 
 ## Production readiness
