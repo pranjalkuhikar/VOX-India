@@ -11,6 +11,8 @@ const userSchema = new mongoose.Schema({
   passwordResetExpiresAt: { type: Date, select: false, default: null },
 }, { timestamps: true, versionKey: false });
 
+userSchema.index({ passwordResetTokenHash: 1 }, { partialFilterExpression: { passwordResetTokenHash: { $type: "string" } } });
+
 export type UserDocument = InferSchemaType<typeof userSchema> & mongoose.Document;
 export const User = (mongoose.models.User as Model<UserDocument> | undefined)
   ?? mongoose.model<UserDocument>("User", userSchema);
