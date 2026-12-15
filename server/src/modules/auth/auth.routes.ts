@@ -1,8 +1,8 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
-import { requireAuth } from "./auth.middleware";
-import { login, register } from "./auth.service";
-import { loginSchema, registerSchema } from "./auth.validation";
+import { requireAuth, requireRoles } from "./auth.middleware";
+import { login, provisionUser, register } from "./auth.service";
+import { loginSchema, provisionUserSchema, registerSchema } from "./auth.validation";
 import { User } from "./user.model";
 
 export const authRouter = Router();
@@ -46,5 +46,17 @@ authRouter.get("/me", requireAuth, async (req, res, next) => {
       return;
     }
     res.status(200).json({ data: { user: { id: user.id, name: user.name, email: user.email, role: user.role } } });
+  } catch (error) { next(error); }
+});
+
+authRouter.post("/users", requireAuth, requireRoles("admin"), async (req, res, next) => {
+  const parsed = provisionUserSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Please check the new team account details", details: parsed.error.flatten().fieldErrors } });
+    return;
+  }
+  try {
+    const result = await provisionUser(parsed.data);
+    res.status(201).json({ data: result });
   } catch (error) { next(error); }
 });
