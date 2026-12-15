@@ -8,6 +8,8 @@ const envSchema = z.object({
   MONGODB_URI: z.string().default("mongodb://127.0.0.1:27017/vox_one"),
   JWT_ACCESS_SECRET: z.string().min(32).default("local-development-secret-change-before-production"),
   JWT_ACCESS_TTL: z.string().default("15m"),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  AUTH_COOKIE_DOMAIN: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default(""),
   CUSTOMER_APP_URL: z.string().url().default("http://localhost:5173"),

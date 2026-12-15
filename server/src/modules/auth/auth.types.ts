@@ -4,4 +4,5 @@ export type UserRole = (typeof USER_ROLES)[number];
 export interface AuthTokenPayload {
   sub: string;
   role: UserRole;
+  sid?: string;
 }

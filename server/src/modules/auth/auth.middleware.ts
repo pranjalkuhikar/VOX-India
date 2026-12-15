@@ -3,6 +3,7 @@ import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
 import { User } from "./user.model";
+import { AuthSession } from "./auth-session.model";
 import type { AuthTokenPayload, UserRole } from "./auth.types";
 
 declare module "express-serve-static-core" {
@@ -25,7 +26,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       audience: "vox-one-apps",
     });
     if (typeof verified === "string" || typeof verified.sub !== "string" ||
-      typeof verified.role !== "string") {
+      typeof verified.role !== "string" || (verified.sid !== undefined && typeof verified.sid !== "string")) {
       res.status(401).json({ error: { code: "INVALID_TOKEN", message: "Your session is invalid" } });
       return;
     }
@@ -40,9 +41,17 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     return;
   }
 
+  if (payload.sid !== undefined && !mongoose.isValidObjectId(payload.sid)) {
+    res.status(401).json({ error: { code: "INVALID_TOKEN", message: "Your session is invalid" } });
+    return;
+  }
+
   try {
-    const user = await User.findById(payload.sub).select("role isActive").lean();
-    if (!user || !user.isActive || user.role !== payload.role) {
+    const [user, activeSession] = await Promise.all([
+      User.findById(payload.sub).select("role isActive").lean(),
+      payload.sid ? AuthSession.exists({ _id: payload.sid, user: payload.sub, revokedAt: null, expiresAt: { $gt: new Date() } }) : Promise.resolve(true),
+    ]);
+    if (!user || !user.isActive || user.role !== payload.role || !activeSession) {
       res.status(401).json({ error: { code: "ACCOUNT_UNAVAILABLE", message: "This account is unavailable. Please sign in again." } });
       return;
     }

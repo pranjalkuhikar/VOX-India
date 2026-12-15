@@ -14,3 +14,12 @@ export const loginSchema = z.object({
 export const provisionUserSchema = registerSchema.extend({
   role: z.enum(["sales", "operations", "dealer", "manager", "admin"]),
 });
+
+export const passwordResetRequestSchema = z.object({
+  email: z.string().trim().email().max(254).transform(value => value.toLowerCase()),
+});
+
+export const passwordResetConfirmSchema = z.object({
+  token: z.string().min(32).max(200),
+  password: z.string().min(12).max(128),
+});

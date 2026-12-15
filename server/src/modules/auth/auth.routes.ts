@@ -1,8 +1,14 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import rateLimit from "express-rate-limit";
+import { allowedOrigins, env } from "../../config/env";
 import { requireAuth, requireRoles } from "./auth.middleware";
-import { login, provisionUser, register } from "./auth.service";
-import { loginSchema, provisionUserSchema, registerSchema } from "./auth.validation";
+import {
+  login, provisionUser, register, rotateAuthSession, revokeAuthSession,
+  revokeAllUserSessions, requestPasswordReset, resetPassword, getRefreshCookieTtlMs,
+} from "./auth.service";
+import {
+  loginSchema, provisionUserSchema, registerSchema, passwordResetRequestSchema, passwordResetConfirmSchema,
+} from "./auth.validation";
 import { User } from "./user.model";
 
 export const authRouter = Router();
@@ -13,6 +19,48 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: { code: "TOO_MANY_ATTEMPTS", message: "Too many sign-in attempts. Please try again later." } },
 });
+const recoveryLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  message: { error: { code: "TOO_MANY_ATTEMPTS", message: "Too many recovery attempts. Please try again later." } },
+});
+const REFRESH_COOKIE = "vox_refresh";
+const cookieOptions = () => ({
+  httpOnly: true,
+  secure: env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/api/v1/auth",
+  maxAge: getRefreshCookieTtlMs(),
+  ...(env.AUTH_COOKIE_DOMAIN ? { domain: env.AUTH_COOKIE_DOMAIN } : {}),
+});
+function clearRefreshCookie(res: Response) {
+  const { maxAge: _maxAge, ...options } = cookieOptions();
+  void _maxAge;
+  res.clearCookie(REFRESH_COOKIE, options);
+}
+function readRefreshCookie(req: Request): string | undefined {
+  const header = req.headers.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0 || part.slice(0, separator).trim() !== REFRESH_COOKIE) continue;
+    try { return decodeURIComponent(part.slice(separator + 1).trim()); } catch { return undefined; }
+  }
+  return undefined;
+}
+function requestContext(req: Request) {
+  return { userAgent: req.get("user-agent") ?? undefined, ipAddress: req.ip };
+}
+function verifyCookieRequestOrigin(req: Request, res: Response): boolean {
+  const origin = req.get("origin");
+  if (origin && !allowedOrigins.includes(origin)) {
+    res.status(403).json({ error: { code: "CSRF_ORIGIN_DENIED", message: "This request origin is not allowed." } });
+    return false;
+  }
+  return true;
+}
 
 authRouter.post("/register", authLimiter, async (req, res, next) => {
   const parsed = registerSchema.safeParse(req.body);
@@ -21,8 +69,9 @@ authRouter.post("/register", authLimiter, async (req, res, next) => {
     return;
   }
   try {
-    const result = await register(parsed.data);
-    res.status(201).json({ data: result });
+    const result = await register(parsed.data, requestContext(req));
+    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.status(201).json({ data: { accessToken: result.accessToken, user: result.user } });
   } catch (error) { next(error); }
 });
 
@@ -33,8 +82,68 @@ authRouter.post("/login", authLimiter, async (req, res, next) => {
     return;
   }
   try {
-    const result = await login(parsed.data);
-    res.status(200).json({ data: result });
+    const result = await login(parsed.data, requestContext(req));
+    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.status(200).json({ data: { accessToken: result.accessToken, user: result.user } });
+  } catch (error) { next(error); }
+});
+
+authRouter.post("/refresh", async (req, res, next) => {
+  if (!verifyCookieRequestOrigin(req, res)) return;
+  const refreshToken = readRefreshCookie(req);
+  if (!refreshToken) {
+    res.status(401).json({ error: { code: "REFRESH_TOKEN_REQUIRED", message: "Please sign in again." } });
+    return;
+  }
+  try {
+    const result = await rotateAuthSession(refreshToken, requestContext(req));
+    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.status(200).json({ data: { accessToken: result.accessToken, user: result.user } });
+  } catch (error) {
+    clearRefreshCookie(res);
+    next(error);
+  }
+});
+
+authRouter.post("/logout", async (req, res, next) => {
+  if (!verifyCookieRequestOrigin(req, res)) return;
+  try {
+    await revokeAuthSession(readRefreshCookie(req));
+    clearRefreshCookie(res);
+    res.status(200).json({ data: { message: "You have signed out." } });
+  } catch (error) { next(error); }
+});
+
+authRouter.post("/logout-all", requireAuth, async (req, res, next) => {
+  try {
+    await revokeAllUserSessions(req.auth!.sub);
+    clearRefreshCookie(res);
+    res.status(200).json({ data: { message: "All active sessions have been signed out." } });
+  } catch (error) { next(error); }
+});
+
+authRouter.post("/password-reset/request", recoveryLimiter, async (req, res, next) => {
+  const parsed = passwordResetRequestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Please enter a valid email address." } });
+    return;
+  }
+  try {
+    await requestPasswordReset(parsed.data.email);
+    res.status(200).json({ data: { message: "If an account exists for that email, a password reset link will be sent." } });
+  } catch (error) { next(error); }
+});
+
+authRouter.post("/password-reset/confirm", recoveryLimiter, async (req, res, next) => {
+  const parsed = passwordResetConfirmSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Please provide a valid reset token and a password with at least 12 characters." } });
+    return;
+  }
+  try {
+    await resetPassword(parsed.data.token, parsed.data.password);
+    clearRefreshCookie(res);
+    res.status(200).json({ data: { message: "Your password has been changed. Please sign in again." } });
   } catch (error) { next(error); }
 });
 
