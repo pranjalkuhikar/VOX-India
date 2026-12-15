@@ -9,6 +9,7 @@ import { leadRouter } from "./modules/leads/lead.routes";
 import { productRouter } from "./modules/products/product.routes";
 import { quotationRouter } from "./modules/quotations/quotation.routes";
 import { customerQuotationRouter } from "./modules/quotations/customer-quotation.routes";
+import { notificationRouter } from "./modules/notifications/notification.routes";
 
 export const app = express();
 
@@ -28,6 +29,7 @@ app.use("/api/v1/products", productRouter);
 app.use("/api/v1/leads", leadRouter);
 app.use("/api/v1/quotations", quotationRouter);
 app.use("/api/v1/customer/quotations", customerQuotationRouter);
+app.use("/api/v1/notifications", notificationRouter);
 app.use((req, res) => {
   res.status(404).json({
     error: { code: "ROUTE_NOT_FOUND", message: `No route for ${req.method} ${req.path}` },

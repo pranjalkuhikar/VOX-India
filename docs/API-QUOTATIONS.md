@@ -68,3 +68,16 @@ Email is disabled unless both `RESEND_API_KEY` and `EMAIL_FROM` are configured o
 - When the customer accepts or rejects a sent quotation, the lead's assigned staff member and quotation creator receive a decision notification.
 - Email delivery is best-effort. Provider/network errors are logged without exposing recipient addresses or API credentials and do not undo the saved business action.
 - This implementation does not include retries, delivery webhooks, bounce tracking, or an in-app notification inbox. Do not use real customer addresses until the sender domain and privacy/compliance requirements have been approved.
+
+
+## Employee in-app notifications
+
+Staff users (`sales`, `operations`, `manager`, `admin`) can use the authenticated `/api/v1/notifications` endpoints. Each notification is scoped to its recipient account.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/notifications?page=1&limit=20` | List the signed-in user's notifications and unread count |
+| PATCH | `/api/v1/notifications/:id/read` | Mark one owned notification as read |
+| PATCH | `/api/v1/notifications/read-all` | Mark all of the signed-in user's notifications as read |
+
+Quotation notifications are created when a quotation is sent to a customer and when a customer accepts or rejects it. The employee workspace refreshes the notification list every 30 seconds while open. This initial version does not include push notifications, real-time sockets, email delivery retries, or scheduled follow-up reminders.
