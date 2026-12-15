@@ -48,7 +48,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
       res.status(401).json({ error: { code: "ACCOUNT_UNAVAILABLE", message: "This account is unavailable. Please sign in again." } });
       return;
     }
-    req.auth = { sub: payload.sub, role: user.role as UserRole };
+    req.auth = { sub: payload.sub!, role: user.role as UserRole };
     next();
   } catch (error) {
     next(error);
