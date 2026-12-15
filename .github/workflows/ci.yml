@@ -18,6 +18,7 @@ jobs:
       - run: JWT_ACCESS_SECRET=ci-only-secret-value-long-enough-for-validation docker compose --profile production config --quiet
       - run: npx playwright install --with-deps chromium
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm run build
       - run: npm test
       - run: npm run test:e2e
