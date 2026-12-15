@@ -19,6 +19,14 @@ inventoryRouter.get("/", async (req, res, next) => {
   try {
     const { q, lowStock, page, limit } = parsed.data;
     const filter: Record<string, unknown> = {};
+    if (q) {
+      const escaped = q.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\    const { q, lowStock, page, limit } = parsed.data;
+    const filter: Record<string, unknown> = {};");
+      const products = await Product.find({ $or: ["name", "sku", "category"].map(field => ({
+        [field]: { $regex: escaped, $options: "i" },
+      })) }).select("_id").lean();
+      filter.product = { $in: products.map(product => product._id) };
+    }
     if (lowStock === "true") filter.$expr = { $lte: ["$quantityOnHand", "$reorderLevel"] };
     if (lowStock === "false") filter.$expr = { $gt: ["$quantityOnHand", "$reorderLevel"] };
     const items = await Inventory.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit)
