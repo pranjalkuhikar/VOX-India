@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createQuotationSchema, quotationQuerySchema, updateQuotationStatusSchema } from "./quotation.validation";
+import { createQuotationSchema, quotationQuerySchema, reviseQuotationSchema, updateQuotationStatusSchema } from "./quotation.validation";
 
 describe("quotation validation", () => {
   it("accepts a valid quotation request", () => {
@@ -23,6 +23,13 @@ describe("quotation validation", () => {
       items: [{ productId: "507f1f77bcf86cd799439012", quantity: 1 }],
       taxRateBps: 10001,
     }).success).toBe(false);
+  });
+
+  it("requires a reason and valid items for a revision", () => {
+    const valid = { items: [{ productId: "507f1f77bcf86cd799439012", quantity: 2 }], reason: "Customer requested a quantity change" };
+    expect(reviseQuotationSchema.safeParse(valid).success).toBe(true);
+    expect(reviseQuotationSchema.safeParse({ ...valid, reason: "x" }).success).toBe(false);
+    expect(reviseQuotationSchema.safeParse({ ...valid, items: [] }).success).toBe(false);
   });
 
   it("only accepts supported status updates", () => {
