@@ -103,7 +103,7 @@ export async function rotateAuthSession(refreshToken: string, context: { userAge
 export async function revokeAuthSession(refreshToken?: string) {
   if (!refreshToken) return;
   const [sessionId, secret, extra] = refreshToken.split(".");
-  if (!sessionId || !secret || extra || !(await import("mongoose")).default.isValidObjectId(sessionId)) return;
+  if (!sessionId || !secret || extra || !mongoose.isValidObjectId(sessionId)) return;
   await AuthSession.updateOne(
     { _id: sessionId, tokenHash: hashSecret(secret), revokedAt: null },
     { $set: { revokedAt: new Date() } },
