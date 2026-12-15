@@ -22,12 +22,12 @@
 - [x] Employee workspace connected to live lead data
 - [x] Lead activity notes and interaction history (initial API and workspace action)
 - [x] Next follow-up date stored and due counts shown in workspace
-- [ ] Automated follow-up reminders and notifications
+- [ ] Automated follow-up reminders\n- [x] Employee in-app notification center for quotation sent / accepted / rejected events
 - [x] Quotation creation API with product price snapshots, integer-paise totals and status workflow (initial version)
 - [x] Employee workspace quotation creation and status actions (initial version)
 - [x] Quotation revision history with previous-version snapshots
 - [x] Printable quotation document with browser Save as PDF
-- [ ] Email delivery and approval workflows
+- [x] Quotation email notifications (optional Resend integration)\n- [x] Customer quotation review and accept / reject workflow
 - [ ] Dealer directory and order tracking
 
 ## Management
