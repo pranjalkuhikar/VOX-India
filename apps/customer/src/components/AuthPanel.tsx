@@ -34,12 +34,14 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const allowedRoleKey = allowedRoles.join("|");
+  const clientId = appName.toLowerCase().includes("management") ? "management" : appName.toLowerCase().includes("employee") ? "workspace" : "customer";
+  const clientHeaders = { "X-VOX-Client": clientId };
   const activeUser = session?.user ?? user;
   const activeToken = session?.token ?? token;
 
   const restoreSession = useCallback(async () => {
     try {
-      const response = await withRefreshLock(() => fetch(`${API_URL}/api/v1/auth/refresh`, { method: "POST", credentials: "include" }));
+      const response = await withRefreshLock(() => fetch(`${API_URL}/api/v1/auth/refresh`, { method: "POST", credentials: "include", headers: clientHeaders }));
       if (!response.ok) {
         if (response.status === 401) { setToken(null); setUser(null); onSignedOut?.(); }
         return;
@@ -47,7 +49,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       const result = (await response.json()) as AuthResult;
       if (!result.data || !allowedRoleKey.split("|").includes(result.data.user.role)) {
         setToken(null); setUser(null); onSignedOut?.();
-        await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include" });
+        await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: clientHeaders });
         return;
       }
       const next = { token: result.data.accessToken, user: result.data.user };
@@ -77,7 +79,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     try {
       if (mode === "forgot") {
         const response = await fetch(`${API_URL}/api/v1/auth/password-reset/request`, {
-          method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+          method: "POST", credentials: "include", headers: { "Content-Type": "application/json", ...clientHeaders },
           body: JSON.stringify({ email }),
         });
         const result = await response.json();
@@ -87,7 +89,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       }
       if (mode === "reset") {
         const response = await fetch(`${API_URL}/api/v1/auth/password-reset/confirm`, {
-          method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+          method: "POST", credentials: "include", headers: { "Content-Type": "application/json", ...clientHeaders },
           body: JSON.stringify({ token: resetToken, password }),
         });
         const result = await response.json();
@@ -126,7 +128,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     try {
       await fetch(`${API_URL}/api/v1/auth/${allDevices ? "logout-all" : "logout"}`, {
         method: "POST", credentials: "include",
-        ...(allDevices && activeToken ? { headers: { Authorization: `Bearer ${activeToken}` } } : {}),
+        headers: { ...clientHeaders, ...(allDevices && activeToken ? { Authorization: `Bearer ${activeToken}` } : {}) },
       });
     } finally {
       setToken(null); setUser(null); setMessage(allDevices ? "All active sessions have been signed out." : "You have signed out.");
