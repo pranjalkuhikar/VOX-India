@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 
 type Props = { accessToken: string };
-type Result = { data?: { user: { id: string; name: string; email: string; role: string } }; error?: { message?: string } };
+type CreatedUser = { id: string; name: string; email: string; role: string };
+type Result = { data?: { user: CreatedUser }; error?: { message?: string } };
 const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
 
 export default function TeamProvisioning({ accessToken }: Props) {
@@ -11,7 +12,7 @@ export default function TeamProvisioning({ accessToken }: Props) {
   const [role, setRole] = useState("sales");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [created, setCreated] = useState<Result["data"] extends { user: infer U } ? U | null : never>(null);
+  const [created, setCreated] = useState<CreatedUser | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
