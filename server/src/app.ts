@@ -1,0 +1,26 @@
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import { allowedOrigins } from "./config/env";
+import { errorHandler } from "./middleware/error-handler";
+import { healthRouter } from "./modules/health/health.routes";
+
+export const app = express();
+
+app.disable("x-powered-by");
+app.use(helmet());
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error("Origin is not allowed by CORS"));
+  },
+  credentials: true,
+}));
+app.use(express.json({ limit: "1mb" }));
+app.use("/api/v1/health", healthRouter);
+app.use((req, res) => {
+  res.status(404).json({
+    error: { code: "ROUTE_NOT_FOUND", message: `No route for ${req.method} ${req.path}` },
+  });
+});
+app.use(errorHandler);
