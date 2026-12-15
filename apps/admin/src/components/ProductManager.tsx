@@ -12,6 +12,7 @@ export default function ProductManager({ accessToken }: Props) {
   const [description, setDescription] = useState("");
   const [material, setMaterial] = useState("");
   const [finish, setFinish] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
   const [price, setPrice] = useState("");
   const [status, setStatus] = useState("draft");
   const [busy, setBusy] = useState(false);
@@ -27,6 +28,7 @@ export default function ProductManager({ accessToken }: Props) {
       const payload = {
         name, sku, category, description, material, finish, status,
         ...(price.trim() ? { pricePaise: Math.round(Number(price) * 100) } : {}),
+        ...(imageUrl.trim() ? { images: [imageUrl.trim()] } : {}),
       };
       const response = await fetch(`${API_URL}/api/v1/products`, {
         method: "POST",
@@ -36,7 +38,7 @@ export default function ProductManager({ accessToken }: Props) {
       const result = (await response.json()) as Result;
       if (!response.ok || !result.data) throw new Error(result.error?.message || "Could not save this product.");
       setCreated(result.data.product);
-      setName(""); setSku(""); setDescription(""); setMaterial(""); setFinish(""); setPrice(""); setStatus("draft");
+      setName(""); setSku(""); setDescription(""); setMaterial(""); setFinish(""); setImageUrl(""); setPrice(""); setStatus("draft");
       setMessage("Product saved successfully.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong.");
@@ -55,6 +57,7 @@ export default function ProductManager({ accessToken }: Props) {
       <label>Price (INR, optional)<input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
       <label>Material<input value={material} onChange={(e) => setMaterial(e.target.value)} maxLength={120} /></label>
       <label>Finish<input value={finish} onChange={(e) => setFinish(e.target.value)} maxLength={120} /></label>
+      <label>Product image URL (optional)<input type="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} maxLength={2048} /></label>
       <label className="product-description">Description<textarea value={description} onChange={(e) => setDescription(e.target.value)} minLength={10} maxLength={3000} required rows={3} /></label>
       <label>Visibility<select value={status} onChange={(e) => setStatus(e.target.value)}><option value="draft">Draft</option><option value="active">Publish to customers</option></select></label>
       <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save product"}</button>
