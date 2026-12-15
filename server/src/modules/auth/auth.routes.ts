@@ -26,7 +26,12 @@ const recoveryLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: { code: "TOO_MANY_ATTEMPTS", message: "Too many recovery attempts. Please try again later." } },
 });
-const REFRESH_COOKIE = "vox_refresh";
+const DEFAULT_REFRESH_COOKIE = "vox_refresh";
+function refreshCookieName(req: Request) {
+  const client = req.get("x-vox-client");
+  return client === "customer" || client === "workspace" || client === "management"
+    ? `vox_refresh_${client}` : DEFAULT_REFRESH_COOKIE;
+}
 const cookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === "production",
@@ -35,10 +40,10 @@ const cookieOptions = () => ({
   maxAge: getRefreshCookieTtlMs(),
   ...(env.AUTH_COOKIE_DOMAIN ? { domain: env.AUTH_COOKIE_DOMAIN } : {}),
 });
-function clearRefreshCookie(res: Response) {
+function clearRefreshCookie(req: Request, res: Response) {
   const { maxAge: _maxAge, ...options } = cookieOptions();
   void _maxAge;
-  res.clearCookie(REFRESH_COOKIE, options);
+  res.clearCookie(refreshCookieName(req), options);
 }
 function readRefreshCookie(req: Request): string | undefined {
   const header = req.headers.cookie;
@@ -70,7 +75,7 @@ authRouter.post("/register", authLimiter, async (req, res, next) => {
   }
   try {
     const result = await register(parsed.data, requestContext(req));
-    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.cookie(refreshCookieName(req), result.refreshToken, cookieOptions());
     res.status(201).json({ data: { accessToken: result.accessToken, user: result.user } });
   } catch (error) { next(error); }
 });
@@ -83,7 +88,7 @@ authRouter.post("/login", authLimiter, async (req, res, next) => {
   }
   try {
     const result = await login(parsed.data, requestContext(req));
-    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.cookie(refreshCookieName(req), result.refreshToken, cookieOptions());
     res.status(200).json({ data: { accessToken: result.accessToken, user: result.user } });
   } catch (error) { next(error); }
 });
@@ -100,7 +105,7 @@ authRouter.post("/refresh", async (req, res, next) => {
     res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
     res.status(200).json({ data: { accessToken: result.accessToken, user: result.user } });
   } catch (error) {
-    clearRefreshCookie(res);
+    clearRefreshCookie(req, res);
     next(error);
   }
 });
