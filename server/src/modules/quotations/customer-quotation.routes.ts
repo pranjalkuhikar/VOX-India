@@ -6,6 +6,7 @@ import { User } from "../auth/user.model";
 import { Lead } from "../leads/lead.model";
 import { Quotation } from "./quotation.model";
 import { notifyTeamQuotationDecision } from "../notifications/email.service";
+import { createNotifications } from "../notifications/notification.service";
 
 export const customerQuotationRouter = Router();
 customerQuotationRouter.use(requireAuth, requireRoles("customer"));
@@ -73,6 +74,14 @@ customerQuotationRouter.patch("/:id/decision", async (req, res, next) => {
       decision: parsed.data.decision,
       totalPaise: quotation.totalPaise,
     });
+    void createNotifications({
+      recipients: staffIds,
+      type: parsed.data.decision === "accepted" ? "quotation_accepted" : "quotation_rejected",
+      title: parsed.data.decision === "accepted" ? "Customer accepted a quotation" : "Customer rejected a quotation",
+      message: `${user.name} ${parsed.data.decision} quotation ${quotation.quotationNumber}.`,
+      link: "/#quotations",
+      entityId: quotation._id,
+    }).catch(error => console.error("[notifications] could not create decision notification", error));
     res.json({ data: { quotation } });
   } catch (error) { next(error); }
 });
