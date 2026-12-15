@@ -86,7 +86,7 @@ export async function rotateAuthSession(refreshToken: string, context: { userAge
   const now = new Date();
   const updated = await AuthSession.updateOne(
     { _id: session._id, tokenHash: suppliedHash, revokedAt: null, expiresAt: { $gt: now } },
-    { $set: { tokenHash: nextHash, lastUsedAt: now, userAgent: context.userAgent?.slice(0, 300) ?? null, ipAddress: context.ipAddress?.slice(0, 64) ?? null } },
+    { $set: { tokenHash: nextHash, expiresAt: new Date(now.getTime() + REFRESH_COOKIE_TTL_MS), lastUsedAt: now, userAgent: context.userAgent?.slice(0, 300) ?? null, ipAddress: context.ipAddress?.slice(0, 64) ?? null } },
   );
   if (updated.modifiedCount !== 1) {
     await AuthSession.updateOne({ _id: session._id, revokedAt: null }, { $set: { revokedAt: now } });
