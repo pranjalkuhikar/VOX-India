@@ -62,3 +62,23 @@ export async function login(input: { email: string; password: string }) {
     user: { id: user.id, name: user.name, email: user.email, role: user.role },
   };
 }
+
+export async function provisionUser(input: { name: string; email: string; password: string; role: Exclude<UserRole, "customer"> }) {
+  const existing = await User.exists({ email: input.email });
+  if (existing) throw new AuthError("EMAIL_ALREADY_REGISTERED", "An account with this email already exists", 409);
+  const passwordHash = await bcrypt.hash(input.password, BCRYPT_ROUNDS);
+  try {
+    const user = await User.create({
+      name: input.name,
+      email: input.email,
+      passwordHash,
+      role: input.role,
+    });
+    return { user: { id: user.id, name: user.name, email: user.email, role: user.role } };
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === 11000) {
+      throw new AuthError("EMAIL_ALREADY_REGISTERED", "An account with this email already exists", 409);
+    }
+    throw error;
+  }
+}
