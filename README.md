@@ -24,7 +24,7 @@ A **modular monolith** in a single npm-workspaces monorepo:
 - Shared TypeScript contracts and validation.
 - Module boundaries inside one deployable backend; no premature microservices.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/API-AUTH.md](docs/API-AUTH.md), [docs/SECURITY.md](docs/SECURITY.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Repository layout
 
@@ -45,7 +45,7 @@ Requirements: Node.js 20+, npm 10+, and MongoDB 7+ (local or hosted).
 1. Copy `.env.example` to `.env` and set the values.
 2. Install dependencies: `npm install`
 3. Start MongoDB (or use Docker): `docker compose up -d mongodb`
-4. Start all apps: `npm run dev`
+4. For the first administrator only, securely set `VOX_BOOTSTRAP_ADMIN_NAME`, `VOX_BOOTSTRAP_ADMIN_EMAIL` and `VOX_BOOTSTRAP_ADMIN_PASSWORD` (16+ characters), then run `npm run bootstrap:admin --workspace @vox/server`. The script refuses to create another admin if one already exists.\n5. Start all apps: `npm run dev`
 
 The API runs on `http://localhost:4000`; the three Vite apps use ports 5173, 5174 and 5175.
 
@@ -55,7 +55,7 @@ The API runs on `http://localhost:4000`; the three Vite apps use ports 5173, 517
 - `npm run build` — build all workspaces.
 - `npm run lint` — run lint checks.
 - `npm run test` — run available tests.
-- `npm run typecheck` — TypeScript checks.
+- `npm run typecheck` — TypeScript checks.\n- `npm run bootstrap:admin --workspace @vox/server` — one-time initial admin setup (requires the three bootstrap environment variables).
 
 ## Security principles
 
@@ -68,4 +68,4 @@ The API runs on `http://localhost:4000`; the three Vite apps use ports 5173, 517
 
 ## Project status
 
-This repository starts with the monorepo foundation and application shells. Business workflows will be delivered incrementally; do not treat placeholder screens as production-ready features.
+The repository now includes customer registration/login, employee and management login gates, JWT verification, role-based API access, a one-time admin bootstrap and admin-only staff provisioning. The dashboards still contain illustrative sample data; business workflows and real reporting APIs are not complete.
