@@ -1,15 +1,27 @@
 import { app } from "./app";
+import { connectDatabase } from "./config/database";
 import { env } from "./config/env";
 
-const server = app.listen(env.PORT, () => {
-  console.log(`VOX One API listening on port ${env.PORT}`);
-});
+async function bootstrap() {
+  await connectDatabase();
+  const server = app.listen(env.PORT, () => {
+    console.log(`VOX One API listening on port ${env.PORT}`);
+  });
 
-function shutdown(signal: string) {
-  console.log(`${signal} received; closing HTTP server`);
-  server.close(() => process.exit(0));
-  setTimeout(() => process.exit(1), 10_000).unref();
+  function shutdown(signal: string) {
+    console.log(`${signal} received; closing HTTP server`);
+    server.close(() => {
+      void import("mongoose").then(({ default: mongoose }) => mongoose.disconnect())
+        .finally(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  }
+
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+bootstrap().catch((error: unknown) => {
+  console.error("API startup failed", error);
+  process.exit(1);
+});
