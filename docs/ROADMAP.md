@@ -18,9 +18,11 @@
 - [ ] Enquiry and quotation request flow
 
 ## Employee workspace
-- [ ] Lead inbox and assignment
-- [ ] Customer profile and interaction timeline
-- [ ] Follow-up tasks and reminders
+- [x] Lead inbox, creation, status updates and role-scoped assignment API
+- [x] Employee workspace connected to live lead data
+- [x] Lead activity notes and interaction history (initial API and workspace action)
+- [x] Next follow-up date stored and due counts shown in workspace
+- [ ] Automated follow-up reminders and notifications
 - [ ] Quotation preparation and revision history
 - [ ] Dealer directory and order tracking
 
