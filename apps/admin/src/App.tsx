@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AuthPanel, { type AuthSession } from "./components/AuthPanel";
 import TeamProvisioning from "./components/TeamProvisioning";
+import ProductManager from "./components/ProductManager";
 
 const managementRoles = ["admin", "manager"];
 const bars = [42, 58, 48, 72, 64, 86, 70, 94, 76, 62, 88, 100];
@@ -38,6 +39,7 @@ export default function App() {
         <article className="metric"><small>Active dealers</small><strong>64</strong><span>Across current territories</span></article>
       </div>
       {session.user.role === "admin" && <TeamProvisioning accessToken={session.token} />}
+      {(session.user.role === "admin" || session.user.role === "manager") && <ProductManager accessToken={session.token} />}
       <section className="panel" id="sales">
         <div className="panel-head"><div><p className="eyebrow">SALES OVERVIEW</p><h2>Enquiry activity</h2></div><span className="muted">Illustrative demo data</span></div>
         <div className="chart">{bars.map((height, i) => <div className="bar-wrap" key={i}><div className="bar" style={{ height: height + "%" }} /><small>{["W1", "W2", "W3", "W4"][i % 4]}</small></div>)}</div>
