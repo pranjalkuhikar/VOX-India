@@ -24,7 +24,8 @@
 - [x] Next follow-up date stored and due counts shown in workspace
 - [ ] Automated follow-up reminders and notifications
 - [x] Quotation creation API with product price snapshots, integer-paise totals and status workflow (initial version)
-- [ ] Quotation preparation UI and revision history
+- [x] Employee workspace quotation creation and status actions (initial version)
+- [ ] Quotation revision history, PDF export and delivery
 - [ ] Dealer directory and order tracking
 
 ## Management
