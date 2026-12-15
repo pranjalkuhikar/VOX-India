@@ -54,6 +54,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       setPassword("");
       setMessage("Your account is verified.");
       onAuthenticated?.(session);
+      setOpen(false);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Something went wrong.");
     } finally {
