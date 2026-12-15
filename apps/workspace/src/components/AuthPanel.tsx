@@ -35,13 +35,12 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
   const [message, setMessage] = useState("");
   const allowedRoleKey = allowedRoles.join("|");
   const clientId = appName.toLowerCase().includes("management") ? "management" : appName.toLowerCase().includes("employee") ? "workspace" : "customer";
-  const clientHeaders = { "X-VOX-Client": clientId };
   const activeUser = session?.user ?? user;
   const activeToken = session?.token ?? token;
 
   const restoreSession = useCallback(async () => {
     try {
-      const response = await withRefreshLock(() => fetch(`${API_URL}/api/v1/auth/refresh`, { method: "POST", credentials: "include", headers: clientHeaders }));
+      const response = await withRefreshLock(() => fetch(`${API_URL}/api/v1/auth/refresh`, { method: "POST", credentials: "include", headers: { "X-VOX-Client": clientId } }));
       if (!response.ok) {
         if (response.status === 401) { setToken(null); setUser(null); onSignedOut?.(); }
         return;
@@ -57,7 +56,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     } catch {
       // A network failure should not erase an otherwise active in-memory session.
     }
-  }, [allowedRoleKey, onAuthenticated, onSignedOut]);
+  }, [allowedRoleKey, clientId, onAuthenticated, onSignedOut]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -79,7 +78,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     try {
       if (mode === "forgot") {
         const response = await fetch(`${API_URL}/api/v1/auth/password-reset/request`, {
-          method: "POST", credentials: "include", headers: { "Content-Type": "application/json", ...clientHeaders },
+          method: "POST", credentials: "include", headers: { "Content-Type": "application/json", "X-VOX-Client": clientId },
           body: JSON.stringify({ email }),
         });
         const result = await response.json();
@@ -103,13 +102,13 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       }
 
       const response = await fetch(`${API_URL}/api/v1/auth/${mode}`, {
-        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" },
+        method: "POST", credentials: "include", headers: { "Content-Type": "application/json", "X-VOX-Client": clientId },
         body: JSON.stringify(mode === "register" ? { name, email, password } : { email, password }),
       });
       const result = (await response.json()) as AuthResult;
       if (!response.ok || !result.data) throw new Error(result.error?.message || "Unable to sign in. Please try again.");
       if (!allowedRoleKey.split("|").includes(result.data.user.role)) {
-        await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include" });
+        await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include", headers: { "X-VOX-Client": clientId } });
         throw new Error("This account does not have access to this workspace.");
       }
       const meResponse = await fetch(`${API_URL}/api/v1/auth/me`, { headers: { Authorization: `Bearer ${result.data.accessToken}` } });
@@ -128,7 +127,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
     try {
       await fetch(`${API_URL}/api/v1/auth/${allDevices ? "logout-all" : "logout"}`, {
         method: "POST", credentials: "include",
-        headers: { ...clientHeaders, ...(allDevices && activeToken ? { Authorization: `Bearer ${activeToken}` } : {}) },
+        headers: { "X-VOX-Client": clientId, ...(allDevices && activeToken ? { Authorization: `Bearer ${activeToken}` } : {}) },
       });
     } finally {
       setToken(null); setUser(null); setMessage(allDevices ? "All active sessions have been signed out." : "You have signed out.");
