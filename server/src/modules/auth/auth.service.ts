@@ -1,6 +1,7 @@
 import { randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import { env } from "../../config/env";
 import { sendEmail, escapeHtml } from "../notifications/email.service";
 import { AuthSession } from "./auth-session.model";
@@ -41,7 +42,7 @@ export function getRefreshCookieTtlMs() {
 }
 
 export async function createAuthSession(user: { id: string; role: UserRole }, context: { userAgent?: string; ipAddress?: string }) {
-  const sessionId = new (await import("mongoose")).default.Types.ObjectId();
+  const sessionId = new mongoose.Types.ObjectId();
   const secret = randomBytes(32).toString("base64url");
   const refreshToken = `${sessionId.toString()}.${secret}`;
   await AuthSession.create({
@@ -57,7 +58,7 @@ export async function createAuthSession(user: { id: string; role: UserRole }, co
 
 export async function rotateAuthSession(refreshToken: string, context: { userAgent?: string; ipAddress?: string }) {
   const [sessionId, secret, extra] = refreshToken.split(".");
-  if (!sessionId || !secret || extra || !(await import("mongoose")).default.isValidObjectId(sessionId)) {
+  if (!sessionId || !secret || extra || !mongoose.isValidObjectId(sessionId)) {
     throw new AuthError("INVALID_REFRESH_TOKEN", "Your session is invalid. Please sign in again.", 401);
   }
 
@@ -73,7 +74,7 @@ export async function rotateAuthSession(refreshToken: string, context: { userAge
     throw new AuthError("REFRESH_TOKEN_REUSE", "This session could not be verified. Please sign in again.", 401);
   }
 
-  const user = await User.findById(session.user).select("role isActive");
+  const user = await User.findById(session.user).select("name email role isActive");
   if (!user || !user.isActive) {
     session.revokedAt = new Date();
     await session.save();
@@ -95,7 +96,7 @@ export async function rotateAuthSession(refreshToken: string, context: { userAge
   return {
     accessToken: signAccessToken(user.id, user.role as UserRole),
     refreshToken: `${session._id.toString()}.${nextSecret}`,
-    user: { id: user.id, name: (await User.findById(user.id).select("name")).?.name, email: (await User.findById(user.id).select("email")).?.email, role: user.role },
+    user: { id: user.id, name: user.name, email: user.email, role: user.role },
   };
 }
 
