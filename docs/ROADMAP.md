@@ -22,18 +22,20 @@
 - [x] Employee workspace connected to live lead data
 - [x] Lead activity notes and interaction history (initial API and workspace action)
 - [x] Next follow-up date stored and due counts shown in workspace
-- [ ] Automated follow-up reminders\n- [x] Employee in-app notification center for quotation sent / accepted / rejected events
-- [x] Quotation creation API with product price snapshots, integer-paise totals and status workflow (initial version)
-- [x] Employee workspace quotation creation and status actions (initial version)
+- [x] Automated follow-up reminders (in-app notification scheduler)
+- [x] Employee in-app notification center for quotation and follow-up events
+- [x] Quotation creation API with product price snapshots, integer-paise totals and status workflow
+- [x] Employee workspace quotation creation and status actions
 - [x] Quotation revision history with previous-version snapshots
 - [x] Printable quotation document with browser Save as PDF
-- [x] Quotation email notifications (optional Resend integration)\n- [x] Customer quotation review and accept / reject workflow
+- [x] Quotation email notifications (optional Resend integration)
+- [x] Customer quotation review and accept / reject workflow
 - [ ] Dealer directory and order tracking
 
 ## Management
-- [ ] KPI overview with date filters
-- [ ] Lead funnel and conversion reporting
-- [ ] Sales and quotation analytics
+- [x] Manager/admin-only analytics API with date range validation
+- [x] Live lead funnel, conversion, quotation and employee performance dashboard
+- [x] Accepted and pending quotation value reporting (INR)
 - [ ] Product and dealer performance reporting
 - [ ] Employee activity and audit views
 
@@ -44,4 +46,4 @@
 - [ ] Accessibility and performance audit
 - [ ] User acceptance testing with real business stakeholders
 
-Priorities and workflows must be validated with VOX India stakeholders. No real company data should be added without authorization.
+Analytics are calculated from the VOX One database. Metrics are not official VOX India business reporting. Priorities and workflows must be validated with VOX India stakeholders. No real company data should be added without authorization.
