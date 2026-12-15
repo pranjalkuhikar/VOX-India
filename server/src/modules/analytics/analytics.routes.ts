@@ -7,25 +7,25 @@ import { Quotation } from "../quotations/quotation.model";
 export const analyticsRouter = Router();
 analyticsRouter.use(requireAuth, requireRoles("manager", "admin"));
 
-const querySchema = z.object({
+export const analyticsQuerySchema = z.object({
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
-const dateOnly = (value: string) => {
+export const parseAnalyticsDateOnly = (value: string) => {
   const date = new Date(`${value}T00:00:00.000Z`);
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
 };
 
 analyticsRouter.get("/overview", async (req, res, next) => {
-  const parsed = querySchema.safeParse(req.query);
+  const parsed = analyticsQuerySchema.safeParse(req.query);
   if (!parsed.success) return res.status(400).json({ error: { code: "VALIDATION_ERROR", message: "Use valid from and to dates in YYYY-MM-DD format" } });
 
   const today = new Date();
   const defaultTo = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
   const defaultFrom = new Date(defaultTo);
   defaultFrom.setUTCDate(defaultFrom.getUTCDate() - 29);
-  const from = parsed.data.from ? dateOnly(parsed.data.from) : defaultFrom;
-  const to = parsed.data.to ? dateOnly(parsed.data.to) : defaultTo;
+  const from = parsed.data.from ? parseAnalyticsDateOnly(parsed.data.from) : defaultFrom;
+  const to = parsed.data.to ? parseAnalyticsDateOnly(parsed.data.to) : defaultTo;
   if (!from || !to || from > to) return res.status(400).json({ error: { code: "INVALID_DATE_RANGE", message: "The date range is invalid" } });
   const endExclusive = new Date(to);
   endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
