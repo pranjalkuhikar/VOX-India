@@ -4,7 +4,7 @@
 - [x] Monorepo and three application shells
 - [x] Express API shell and health endpoint
 - [x] Shared domain contracts
-- [ ] CI, linting and test coverage gates
+- [x] CI gates for typecheck, build, unit tests and browser smoke tests (lint and coverage thresholds remain open)
 - [x] Authentication foundation, customer registration, login and role middleware
 - [x] One-time initial admin bootstrap and admin-only staff provisioning
 - [ ] Refresh sessions, session revocation and account recovery
@@ -31,8 +31,8 @@
 - [x] Quotation email notifications (optional Resend integration)
 - [x] Customer quotation review and accept / reject workflow
 - [x] Dealer directory API with manager/admin CRUD and staff read access
-- [x] Order creation with active-dealer/product checks and server-side price snapshots
-- [x] Order lifecycle tracking with validated status transitions
+- [x] Order creation with active-dealer/product checks, server-side price snapshots and stock reservation
+- [x] Order lifecycle tracking with validated status transitions and stock restoration on cancellation
 - [x] Inventory API with low-stock filters and audited stock adjustments
 - [x] Inventory management screens with opening stock and audited adjustments
 - [x] Dealer directory and order management screens in employee workspace
