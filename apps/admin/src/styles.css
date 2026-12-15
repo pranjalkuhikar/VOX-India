@@ -55,7 +55,7 @@
   padding: 10px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--bg-input);
   color: var(--ink);
   font-size: 13px;
 }
@@ -79,6 +79,8 @@
   padding: 6px 8px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--ink);
   font-size: 12px;
 }
 
@@ -86,7 +88,8 @@
   padding: 6px 10px;
   border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: #fff;
+  background: var(--bg-input);
+  color: var(--ink);
   font-size: 12px;
 }
 
@@ -176,13 +179,26 @@
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--ink);
-  background: #fff;
+  background: var(--bg-input);
   font-size: 12px;
 }
 
-.date-filter button {
+.date-filter button[type=submit] {
   min-height: 38px;
   padding: 0 20px;
+}
+
+.date-filter .date-picker-field > span,
+.audit-filters .date-picker-field > span {
+  font-size: 11px;
+  margin-bottom: 5px;
+}
+
+.date-filter .followup-trigger.date-picker-field-trigger,
+.audit-filters .followup-trigger.date-picker-field-trigger {
+  min-width: 170px;
+  min-height: 38px;
+  padding: 8px 12px;
 }
 
 .analytics-metrics {
@@ -316,7 +332,7 @@
 
 .analytics-table th {
   text-align: left;
-  background: #f9f8f5;
+  background: var(--bg-table-head);
   color: var(--ink-muted);
   font-size: 10px;
   font-weight: 700;
@@ -337,7 +353,7 @@
 }
 
 .analytics-table tbody tr:hover {
-  background: #fcfcfa;
+  background: var(--bg-row);
 }
 
 .analytics-table td:first-child {
@@ -352,9 +368,9 @@
 }
 
 .analytics-error {
-  background: #fdecec;
-  color: #9e2a21;
-  border: 1px solid #f5b7b1;
+  background: var(--error-bg);
+  color: var(--error-ink);
+  border: 1px solid var(--error-border);
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   font-size: 12px;
@@ -400,7 +416,7 @@
 
 .audit-refresh:hover:not(:disabled),
 .audit-pagination button:hover:not(:disabled) {
-  background: #fff;
+  background: var(--bg-hover);
   border-color: var(--ink);
 }
 
@@ -431,7 +447,7 @@
   padding: 9px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--bg-input);
   color: var(--ink);
   font-size: 12px;
 }
@@ -509,7 +525,8 @@
   .date-filter {
     width: 100%;
   }
-  .date-filter label {
+  .date-filter label,
+  .date-filter .date-picker-field {
     flex: 1;
   }
   .date-filter input {
@@ -536,7 +553,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-  .date-filter button {
+  .date-filter button[type=submit] {
     grid-column: 1 / -1;
   }
   .funnel-row {
@@ -553,7 +570,8 @@
     grid-column: 1 / -1;
   }
   .audit-filters input,
-  .audit-filters select {
+  .audit-filters select,
+  .audit-filters .followup-trigger.date-picker-field-trigger {
     width: 100%;
     min-width: 0;
   }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authorizedFetch, type AuthSession } from "../lib/authFetch";
+import DatePicker from "./DatePicker";
 
 type Props = {
   accessToken: string;
@@ -38,7 +39,7 @@ export default function AuditHistory({ accessToken, onSessionRefreshed, onSessio
   const onExpiredRef = useRef(onSessionExpired);
   onRefreshRef.current = onSessionRefreshed;
   onExpiredRef.current = onSessionExpired;
-  const pageSize = 25;
+  const pageSize = 10;
   const pages = Math.max(1, Math.ceil(total / pageSize));
 
   const load = useCallback(async () => {
@@ -75,8 +76,38 @@ export default function AuditHistory({ accessToken, onSessionRefreshed, onSessio
       <label>Resource<select value={resource} onChange={event => { setResource(event.target.value); setPage(1); }}>
         <option value="">All resources</option><option value="leads">Leads</option><option value="quotations">Quotations</option><option value="products">Products</option><option value="orders">Orders</option><option value="inventory">Inventory</option><option value="dealers">Dealers</option><option value="auth">Team accounts</option>
       </select></label>
-      <label>From<input type="date" value={from} max={to} onChange={event => { setFrom(event.target.value); setPage(1); }} /></label>
-      <label>To<input type="date" value={to} min={from} max={today()} onChange={event => { setTo(event.target.value); setPage(1); }} /></label>
+      <div className="date-picker-field">
+        <span>From</span>
+        <DatePicker
+          value={from}
+          max={to}
+          onChange={value => { setFrom(value); setPage(1); }}
+          eyebrow="Activity range"
+          title="From date"
+          ariaLabel="From date"
+          presets={[
+            { label: "Today", daysOffset: 0 },
+            { label: "-7 Days", daysOffset: -6 },
+            { label: "-30 Days", daysOffset: -29 },
+          ]}
+        />
+      </div>
+      <div className="date-picker-field">
+        <span>To</span>
+        <DatePicker
+          value={to}
+          min={from}
+          max={today()}
+          onChange={value => { setTo(value); setPage(1); }}
+          eyebrow="Activity range"
+          title="To date"
+          ariaLabel="To date"
+          presets={[
+            { label: "Today", daysOffset: 0 },
+            { label: "Yesterday", daysOffset: -1 },
+          ]}
+        />
+      </div>
     </form>
     {error && <p className="analytics-error" role="alert">{error}</p>}
     <div className="audit-summary"><b>{total.toLocaleString("en-IN")}</b><span>recorded actions in this date range</span></div>
@@ -90,7 +121,13 @@ export default function AuditHistory({ accessToken, onSessionRefreshed, onSessio
           <td><span className="audit-status">{item.statusCode}</span></td>
         </tr>)}
       </tbody></table></div>}
-    <div className="audit-pagination"><span>Page {page} of {pages}</span><div><button type="button" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={page <= 1 || busy}>Previous</button><button type="button" onClick={() => setPage(value => Math.min(pages, value + 1))} disabled={page >= pages || busy}>Next</button></div></div>
+    <div className="audit-pagination">
+      <span>
+        Page {page} of {pages}
+        {total > 0 && ` · Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total.toLocaleString("en-IN")}`}
+      </span>
+      <div><button type="button" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={page <= 1 || busy}>Previous</button><button type="button" onClick={() => setPage(value => Math.min(pages, value + 1))} disabled={page >= pages || busy}>Next</button></div>
+    </div>
     <p className="analytics-note">Only successful employee changes are recorded. Request bodies, passwords and tokens are never stored in these activity records.</p>
   </section>;
 }

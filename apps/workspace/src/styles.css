@@ -23,6 +23,16 @@
   --danger-soft: #fceceb;
   --border: rgba(23, 32, 27, 0.09);
   --border-strong: rgba(23, 32, 27, 0.16);
+  --bg-soft-panel: #fbfbf9;
+  --bg-row: #fcfcfa;
+  --bg-table-head: #f9f8f5;
+  --bg-input: #ffffff;
+  --bg-hover: #ffffff;
+  --bg-unread: #f6f8f4;
+  --error-bg: #fdecec;
+  --error-ink: #9e2a21;
+  --error-border: #f5b7b1;
+  color-scheme: light;
   --shadow-sm: 0 2px 8px rgba(18, 28, 23, 0.04);
   --shadow-md: 0 12px 28px rgba(18, 28, 23, 0.08);
   --shadow-lg: 0 24px 60px rgba(14, 22, 18, 0.18);
@@ -413,7 +423,7 @@ button:disabled {
 }
 
 .auth-trigger:hover:not(:disabled) {
-  background: #fff;
+  background: var(--bg-hover);
   border-color: var(--ink);
 }
 
@@ -503,7 +513,7 @@ button:disabled {
   margin-top: 6px;
   font-size: 13px;
   color: var(--ink);
-  background: #fff;
+  background: var(--bg-input);
 }
 
 .auth-submit {
@@ -541,9 +551,9 @@ button:disabled {
 .auth-message--error,
 .workspace-error {
   font-size: 12px;
-  color: #9e2a21;
-  background: #fdecec;
-  border: 1px solid #f5b7b1;
+  color: var(--error-ink);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
   padding: 11px 14px;
   border-radius: var(--radius-sm);
   margin: 12px 0 0;
@@ -715,7 +725,7 @@ button:disabled {
   border-radius: var(--radius-sm);
   margin-top: 6px;
   font-size: 13px;
-  background: #fff;
+  background: var(--bg-input);
   color: var(--ink);
 }
 
@@ -757,13 +767,13 @@ button:disabled {
   padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: #fcfcfa;
+  background: var(--bg-row);
   transition: border-color 160ms var(--ease), background 160ms var(--ease);
 }
 
 .lead-row:hover {
   border-color: var(--border-strong);
-  background: #fff;
+  background: var(--bg-hover);
 }
 
 .lead-primary {
@@ -857,7 +867,7 @@ button:disabled {
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   font-size: 12px;
-  background: #fff;
+  background: var(--bg-input);
   color: var(--ink);
 }
 
@@ -982,7 +992,7 @@ button:disabled {
 }
 
 .notification-trigger:hover:not(:disabled) {
-  background: #fff;
+  background: var(--bg-hover);
   border-color: var(--ink);
 }
 
@@ -1054,7 +1064,7 @@ button:disabled {
 }
 
 .notification-item.unread {
-  background: #f6f8f4;
+  background: var(--bg-unread);
 }
 
 .notification-content {
@@ -1171,7 +1181,7 @@ button:disabled {
   border-radius: var(--radius-md);
   padding: 20px;
   margin-bottom: 22px;
-  background: #fbfbf9;
+  background: var(--bg-soft-panel);
 }
 
 .quotation-form label {
@@ -1191,7 +1201,7 @@ button:disabled {
   border-radius: var(--radius-sm);
   margin-top: 6px;
   font-size: 13px;
-  background: #fff;
+  background: var(--bg-input);
   color: var(--ink);
 }
 
@@ -1274,7 +1284,7 @@ button:disabled {
   padding: 16px 18px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: #fcfcfa;
+  background: var(--bg-row);
 }
 
 .quotation-row b {
@@ -1367,6 +1377,12 @@ button:disabled {
 
 .quotation-print-sheet {
   background: #fff;
+  color: #17201b;
+  --ink: #17201b;
+  --ink-muted: #5b655e;
+  --ink-subtle: #858d86;
+  --border: rgba(23, 32, 27, 0.12);
+  --border-strong: rgba(23, 32, 27, 0.2);
   padding: 44px;
   max-width: 800px;
   margin: 0 auto;
@@ -1480,7 +1496,7 @@ button:disabled {
 
 .quotation-revision-history,
 .quotation-revision-form {
-  background: #fff;
+  background: var(--bg-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 20px;
@@ -1524,6 +1540,8 @@ button:disabled {
   border-radius: var(--radius-sm);
   margin-top: 6px;
   font-size: 13px;
+  background: var(--bg-input);
+  color: var(--ink);
 }
 
 .quotation-revision-form > button[type=submit] {
@@ -1556,7 +1574,7 @@ button:disabled {
 
 .operations-tabs button:hover:not(:disabled) {
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--bg-hover);
 }
 
 .operations-tabs button.selected {
@@ -1570,7 +1588,7 @@ button:disabled {
   gap: 12px;
   margin: 16px 0;
   padding: 18px;
-  background: #fbfbf9;
+  background: var(--bg-soft-panel);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
@@ -1593,7 +1611,7 @@ button:disabled {
   padding: 10px 11px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--bg-input);
   color: var(--ink);
   font-size: 13px;
 }
@@ -1650,7 +1668,7 @@ button:disabled {
 
 .operations-table th {
   text-align: left;
-  background: #f9f8f5;
+  background: var(--bg-table-head);
   color: var(--ink-muted);
   font-size: 10px;
   font-weight: 700;
@@ -1671,7 +1689,7 @@ button:disabled {
 }
 
 .operations-table tbody tr:hover {
-  background: #fcfcfa;
+  background: var(--bg-row);
 }
 
 .operations-table td small {
@@ -1715,9 +1733,9 @@ button:disabled {
 }
 
 .operations-error {
-  background: #fdecec;
-  color: #9e2a21;
-  border: 1px solid #f5b7b1;
+  background: var(--error-bg);
+  color: var(--error-ink);
+  border: 1px solid var(--error-border);
   font-weight: 500;
 }
 
@@ -1837,6 +1855,8 @@ button:disabled {
     padding: 8px 12px !important;
     margin: 0 !important;
     page-break-inside: avoid;
+    background: #fff !important;
+    color: #17201b !important;
   }
 
   .quotation-document-title {
@@ -1925,7 +1945,8 @@ button:disabled {
 }
 
 /* Custom Calendar & Clock Follow-Up Picker */
-.lead-followup-field > span {
+.lead-followup-field > span,
+.date-picker-field > span {
   display: block;
   font-size: 12px;
   color: var(--ink-muted);
@@ -1933,11 +1954,17 @@ button:disabled {
   margin-bottom: 6px;
 }
 
-.lead-followup-field .followup-trigger {
+.lead-followup-field .followup-trigger,
+.followup-trigger.date-picker-field-trigger {
   width: 100%;
   justify-content: flex-start;
   min-height: 41px;
   border-radius: var(--radius-sm);
+  background: var(--bg-input);
+}
+
+.followup-trigger.date-picker-field-trigger.has-value {
+  background: var(--bg-input);
 }
 
 .followup-trigger {
@@ -1947,7 +1974,7 @@ button:disabled {
   padding: 8px 12px;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
-  background: #fff;
+  background: var(--bg-elevated);
   color: var(--ink-muted);
   font-size: 12px;
   font-weight: 500;
@@ -1957,7 +1984,7 @@ button:disabled {
 }
 
 .followup-trigger:hover:not(:disabled) {
-  background: #fcfcfa;
+  background: var(--bg-hover);
   border-color: var(--ink);
   color: var(--ink);
 }
@@ -1970,7 +1997,7 @@ button:disabled {
 
 .followup-trigger.is-due {
   background: var(--danger-soft);
-  border-color: #f5b7b1;
+  border-color: var(--error-border);
   color: var(--danger);
 }
 
@@ -2087,7 +2114,7 @@ button:disabled {
   height: 28px;
   padding: 0;
   border-radius: 50%;
-  background: #fff;
+  background: var(--bg-elevated);
   color: var(--ink);
   border: 1px solid var(--border);
   font-size: 16px;
@@ -2128,7 +2155,12 @@ button:disabled {
 }
 
 .calendar-day:hover:not(:disabled) {
-  background: rgba(23, 32, 27, 0.08);
+  background: var(--bg-hover);
+}
+
+.calendar-day:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
 }
 
 .calendar-day.today {
@@ -2178,7 +2210,7 @@ button:disabled {
   padding: 6px 8px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--bg-input);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -2194,7 +2226,7 @@ button:disabled {
   display: inline-flex;
   padding: 2px;
   border-radius: 8px;
-  background: #fff;
+  background: var(--bg-input);
   border: 1px solid var(--border-strong);
 }
 
@@ -2253,4 +2285,61 @@ button:disabled {
 
 .followup-clear-btn:hover:not(:disabled) {
   background: var(--danger-soft);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.theme-toggle:hover:not(:disabled) {
+  background: var(--bg-hover);
+  border-color: var(--ink);
+}
+
+[data-theme="dark"] {
+  --bg: #101613;
+  --bg-elevated: #17211c;
+  --bg-subtle: #1e2b24;
+  --bg-soft-panel: #151f1a;
+  --bg-row: #18231e;
+  --bg-table-head: #131c18;
+  --bg-input: #111915;
+  --bg-hover: #213028;
+  --bg-unread: rgba(117, 183, 144, 0.12);
+  --sidebar-bg: #0c120f;
+  --sidebar-surface: #16221c;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --ink: #edf1ee;
+  --ink-muted: #b0bbb3;
+  --ink-subtle: #828f86;
+  --accent: #d49061;
+  --accent-light: #e0a77e;
+  --accent-soft: rgba(212, 144, 97, 0.16);
+  --moss: #274435;
+  --moss-hover: #325644;
+  --sage: #75b790;
+  --sage-soft: rgba(117, 183, 144, 0.16);
+  --warn: #e09f5e;
+  --warn-soft: rgba(224, 159, 94, 0.16);
+  --danger: #e47c70;
+  --danger-soft: rgba(228, 124, 112, 0.16);
+  --error-bg: rgba(185, 58, 45, 0.22);
+  --error-ink: #f8b4ac;
+  --error-border: rgba(228, 124, 112, 0.45);
+  --border: rgba(237, 241, 238, 0.11);
+  --border-strong: rgba(237, 241, 238, 0.22);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.56);
+  color-scheme: dark;
 }

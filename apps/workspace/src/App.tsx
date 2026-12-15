@@ -4,6 +4,7 @@ import QuotationManager from "./components/QuotationManager";
 import NotificationCenter from "./components/NotificationCenter";
 import OperationsConsole from "./components/OperationsConsole";
 import FollowUpPicker from "./components/FollowUpPicker";
+import { ThemeToggle } from "./components/ThemeToggle";
 import { authorizedFetch } from "./lib/authFetch";
 
 type Lead = {
@@ -170,6 +171,7 @@ export default function App() {
           <section className="auth-gate-card">
             <div className="auth-gate-card-head">
               <span className="eyebrow">Staff sign-in</span>
+              <ThemeToggle />
             </div>
             <AuthPanel appName="Employee workspace" allowedRoles={["sales", "operations", "manager", "admin"]} initialOpen inlineGate onAuthenticated={setSession} />
             <p className="auth-gate-foot">Access is managed by your VOX One administrator.</p>
@@ -235,6 +237,7 @@ export default function App() {
               onSessionRefreshed={setSession}
               onSessionExpired={() => setSession(null)}
             />
+            <ThemeToggle />
             <AuthPanel appName="Employee workspace" allowedRoles={["sales", "operations", "manager", "admin"]} session={session} onSignedOut={() => setSession(null)} />
             {["sales", "manager", "admin"].includes(session.user.role) && (
               <button onClick={() => setShowForm(!showForm)}>{showForm ? "Close form" : "+ New lead"}</button>
@@ -246,7 +249,7 @@ export default function App() {
           <article className="metric">
             <small>Leads in this view</small>
             <strong>{total}</strong>
-            <span>Records from MongoDB</span>
+            <span>Records from Database</span>
           </article>
           <article className="metric">
             <small>Open leads loaded</small>

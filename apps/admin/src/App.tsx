@@ -5,6 +5,7 @@ import ProductManager from "./components/ProductManager";
 import AnalyticsDashboard from "./components/AnalyticsDashboard";
 import EnquiryInbox from "./components/EnquiryInbox";
 import AuditHistory from "./components/AuditHistory";
+import { ThemeToggle } from "./components/ThemeToggle";
 
 const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const managementRoles = ["admin", "manager"];
@@ -51,6 +52,7 @@ export default function App() {
           <section className="auth-gate-card">
             <div className="auth-gate-card-head">
               <span className="eyebrow">Executive sign-in</span>
+              <ThemeToggle />
             </div>
             <AuthPanel appName="Management" allowedRoles={managementRoles} initialOpen inlineGate onAuthenticated={setSession} />
             <p className="auth-gate-foot">Management access is restricted to approved roles.</p>
@@ -121,6 +123,7 @@ export default function App() {
             <p className="muted">A clear view of pipeline conversion, quotations, and team activity.</p>
           </div>
           <div className="top-actions">
+            <ThemeToggle />
             <AuthPanel appName="Management" allowedRoles={managementRoles} session={session} onSignedOut={() => setSession(null)} />
           </div>
         </header>

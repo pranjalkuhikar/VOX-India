@@ -37,6 +37,7 @@ export default function ProductManager({ accessToken, onSessionRefreshed, onSess
   const [price, setPrice] = useState("");
   const [status, setStatus] = useState("active");
   const [products, setProducts] = useState<ProductRecord[]>([]);
+  const [page, setPage] = useState(1);
   const [priceEdits, setPriceEdits] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -186,7 +187,7 @@ export default function ProductManager({ accessToken, onSessionRefreshed, onSess
 
       <form className="product-form" onSubmit={submit}>
         <label>Product name<input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={120} required /></label>
-        <label>SKU<input value={sku} onChange={(e) => setSku(e.target.value)} minLength={2} maxLength={40} required /></label>
+        <label>SKU<input value={sku} onChange={(e) => setSku(e.target.value)} minLength={2} maxLength={40} required placeholder="e.g. VOX-FC-01" /></label>
         <label>
           Category
           <select value={category} onChange={(e) => setCategory(e.target.value)}>
@@ -220,80 +221,106 @@ export default function ProductManager({ accessToken, onSessionRefreshed, onSess
         <div className="panel-head" style={{ marginTop: 26, marginBottom: 12 }}>
           <div>
             <p className="eyebrow">Database products</p>
-            <h3 style={{ margin: "4px 0 0", fontSize: 16 }}>Live catalogue in MongoDB ({products.length})</h3>
+            <h3 style={{ margin: "4px 0 0", fontSize: 16 }}>Live catalogue in Database ({products.length})</h3>
           </div>
         </div>
 
         {products.length === 0 ? (
           <p className="analytics-empty">
-            No products in MongoDB yet. Click <b>Sync website products to DB</b> above or add one manually.
+            No products in Database yet. Click <b>Sync website products to DB</b> above or add one manually.
           </p>
         ) : (
-          <div className="table-scroll">
-            <table className="analytics-table">
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>SKU</th>
-                  <th>Category</th>
-                  <th>Price (INR)</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map(item => (
-                  <tr key={item._id}>
-                    <td>
-                      <b>{item.name}</b>
-                      {(item.material || item.finish) && (
-                        <small style={{ display: "block", color: "var(--ink-subtle)", fontWeight: 400 }}>
-                          {[item.material, item.finish].filter(Boolean).join(" · ")}
-                        </small>
-                      )}
-                    </td>
-                    <td>{item.sku}</td>
-                    <td>{item.category.replaceAll("-", " ")}</td>
-                    <td>
-                      <div className="product-price-edit">
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          aria-label={`Price in INR for ${item.name}`}
-                          value={priceEdits[item._id] ?? ""}
-                          onChange={e => setPriceEdits(prev => ({ ...prev, [item._id]: e.target.value }))}
-                          placeholder="Set INR"
-                        />
-                        <button
-                          type="button"
-                          className="audit-refresh"
-                          disabled={busy || !priceEdits[item._id]?.trim()}
-                          onClick={() => void updateProductRow(item._id, { pricePaise: Math.round(Number(priceEdits[item._id]) * 100) })}
-                        >
-                          Save
-                        </button>
-                      </div>
-                      {typeof item.pricePaise === "number" && (
-                        <small style={{ color: "var(--ink-subtle)" }}>{money(item.pricePaise)}</small>
-                      )}
-                    </td>
-                    <td>
-                      <select
-                        aria-label={`Status for ${item.name}`}
-                        value={item.status}
-                        disabled={busy}
-                        onChange={e => void updateProductRow(item._id, { status: e.target.value })}
-                      >
-                        <option value="active">active</option>
-                        <option value="draft">draft</option>
-                        <option value="archived">archived</option>
-                      </select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          (() => {
+            const pageSize = 10;
+            const total = products.length;
+            const pages = Math.max(1, Math.ceil(total / pageSize));
+            const currentPage = Math.min(page, pages);
+            const pagedProducts = products.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+            return (
+              <>
+                <div className="table-scroll">
+                  <table className="analytics-table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Category</th>
+                        <th>Price (INR)</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pagedProducts.map(item => (
+                        <tr key={item._id}>
+                          <td>
+                            <b>{item.name}</b>
+                            {(item.material || item.finish) && (
+                              <small style={{ display: "block", color: "var(--ink-subtle)", fontWeight: 400 }}>
+                                {[item.material, item.finish].filter(Boolean).join(" · ")}
+                              </small>
+                            )}
+                          </td>
+                          <td>{item.sku}</td>
+                          <td>{item.category.replaceAll("-", " ")}</td>
+                          <td>
+                            <div className="product-price-edit">
+                              <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                aria-label={`Price in INR for ${item.name}`}
+                                value={priceEdits[item._id] ?? ""}
+                                onChange={e => setPriceEdits(prev => ({ ...prev, [item._id]: e.target.value }))}
+                                placeholder="Set INR"
+                              />
+                              <button
+                                type="button"
+                                className="audit-refresh"
+                                disabled={busy || !priceEdits[item._id]?.trim()}
+                                onClick={() => void updateProductRow(item._id, { pricePaise: Math.round(Number(priceEdits[item._id]) * 100) })}
+                              >
+                                Save
+                              </button>
+                            </div>
+                            {typeof item.pricePaise === "number" && (
+                              <small style={{ color: "var(--ink-subtle)" }}>{money(item.pricePaise)}</small>
+                            )}
+                          </td>
+                          <td>
+                            <select
+                              aria-label={`Status for ${item.name}`}
+                              value={item.status}
+                              disabled={busy}
+                              onChange={e => void updateProductRow(item._id, { status: e.target.value })}
+                            >
+                              <option value="active">active</option>
+                              <option value="draft">draft</option>
+                              <option value="archived">archived</option>
+                            </select>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <div className="audit-pagination">
+                  <span>
+                    Page {currentPage} of {pages}
+                    {` · Showing ${(currentPage - 1) * pageSize + 1}–${Math.min(currentPage * pageSize, total)} of ${total.toLocaleString("en-IN")}`}
+                  </span>
+                  <div>
+                    <button type="button" onClick={() => setPage(value => Math.max(1, Math.min(value, pages) - 1))} disabled={currentPage <= 1 || busy}>
+                      Previous
+                    </button>
+                    <button type="button" onClick={() => setPage(value => Math.min(pages, value + 1))} disabled={currentPage >= pages || busy}>
+                      Next
+                    </button>
+                  </div>
+                </div>
+              </>
+            );
+          })()
         )}
       </div>
     </section>

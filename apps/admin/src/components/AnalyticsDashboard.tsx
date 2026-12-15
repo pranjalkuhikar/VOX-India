@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { authorizedFetch, type AuthSession } from "../lib/authFetch";
+import DatePicker from "./DatePicker";
 
 type Props = {
   accessToken: string;
@@ -65,8 +66,38 @@ export default function AnalyticsDashboard({ accessToken, onSessionRefreshed, on
           <p className="muted">Metrics are calculated from the connected VOX One database.</p>
         </div>
         <form className="date-filter" onSubmit={event => { event.preventDefault(); void load(); }}>
-          <label>From<input type="date" value={from} max={to} onChange={event => setFrom(event.target.value)} /></label>
-          <label>To<input type="date" value={to} min={from} max={today()} onChange={event => setTo(event.target.value)} /></label>
+          <div className="date-picker-field">
+            <span>From</span>
+            <DatePicker
+              value={from}
+              max={to}
+              onChange={setFrom}
+              eyebrow="Analytics range"
+              title="From date"
+              ariaLabel="From date"
+              presets={[
+                { label: "Today", daysOffset: 0 },
+                { label: "-7 Days", daysOffset: -6 },
+                { label: "-30 Days", daysOffset: -29 },
+              ]}
+            />
+          </div>
+          <div className="date-picker-field">
+            <span>To</span>
+            <DatePicker
+              value={to}
+              min={from}
+              max={today()}
+              onChange={setTo}
+              eyebrow="Analytics range"
+              title="To date"
+              ariaLabel="To date"
+              presets={[
+                { label: "Today", daysOffset: 0 },
+                { label: "Yesterday", daysOffset: -1 },
+              ]}
+            />
+          </div>
           <button type="submit" disabled={busy}>{busy ? "Loading…" : "Apply"}</button>
         </form>
       </div>

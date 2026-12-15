@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AuthSession } from "./AuthPanel";
+import DatePicker from "./DatePicker";
 import { authorizedFetch } from "../lib/authFetch";
 
 type LeadOption = { _id: string; customerName: string; company?: string };
@@ -101,7 +102,7 @@ export default function QuotationManager({ session, onSessionRefreshed, onSessio
           leadId: selectedLead,
           items: items.filter(item => item.productId).map(item => ({ productId: item.productId, quantity: Number(item.quantity) })),
           taxRateBps: taxBps,
-          validUntil: validUntil ? new Date(validUntil).toISOString() : null,
+          validUntil: validUntil ? new Date(`${validUntil}T12:00:00`).toISOString() : null,
           notes,
         }),
       });
@@ -191,7 +192,23 @@ export default function QuotationManager({ session, onSessionRefreshed, onSessio
       })}
       <div className="quotation-form-extras">
         <label>Tax rate (%)<input type="number" min="0" max="100" step="0.01" value={taxPercent} onChange={event => setTaxPercent(event.target.value)}/></label>
-        <label>Valid until<input type="date" value={validUntil} onChange={event => setValidUntil(event.target.value)}/></label>
+        <div className="date-picker-field">
+          <span>Valid until</span>
+          <DatePicker
+            value={validUntil}
+            onChange={setValidUntil}
+            eyebrow="Proposal validity"
+            title="Valid until date"
+            emptyLabel="Select expiry date"
+            allowClear
+            presets={[
+              { label: "Today", daysOffset: 0 },
+              { label: "+7 Days", daysOffset: 7 },
+              { label: "+15 Days", daysOffset: 15 },
+              { label: "+30 Days", daysOffset: 30 },
+            ]}
+          />
+        </div>
         <label className="quotation-notes">Notes<textarea rows={2} maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} placeholder="Optional terms or notes"/></label>
       </div>
       <div className="quotation-estimate"><span>Estimated subtotal <b>{money(estimate)}</b></span><span>Estimated tax <b>{money(taxEstimate)}</b></span><span className="estimate-total">Estimated total <strong>{money(estimate + taxEstimate)}</strong></span></div>

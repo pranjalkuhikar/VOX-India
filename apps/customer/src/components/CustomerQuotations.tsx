@@ -18,6 +18,12 @@ type Quotation = {
 };
 const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? "http://localhost:4000" : "")).replace(/\/$/, "");
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(paise / 100);
+const customerStatusLabel: Record<Quotation["status"], string> = {
+  sent: "Received",
+  accepted: "Accepted",
+  rejected: "Rejected",
+  expired: "Expired",
+};
 
 type Props = {
   session: AuthSession;
@@ -127,7 +133,9 @@ export default function CustomerQuotations({ session, onSessionRefreshed, onSess
                 )}
               </div>
               <strong>{money(quote.totalPaise)}</strong>
-              <span className={`customer-quote-status ${quote.status}`}>{quote.status}</span>
+              <span className={`customer-quote-status ${quote.status}`}>
+                {customerStatusLabel[quote.status] || quote.status}
+              </span>
               <button type="button" className="customer-view-quote" onClick={() => { setSelected(quote); setDecisionReason(""); setErrorMsg(""); }}>
                 View details
               </button>
@@ -166,7 +174,10 @@ export default function CustomerQuotations({ session, onSessionRefreshed, onSess
             )}
             {selected.notes && <p className="customer-quote-note">{selected.notes}</p>}
             <p className="customer-quote-state">
-              Status: <b>{selected.status}</b>
+              Status:{" "}
+              <span className={`customer-quote-status ${selected.status}`}>
+                {customerStatusLabel[selected.status] || selected.status}
+              </span>
               {selected.customerDecisionAt ? ` · Decision submitted ${new Date(selected.customerDecisionAt).toLocaleString("en-IN")}` : ""}
             </p>
             {selected.customerDecisionReason && (

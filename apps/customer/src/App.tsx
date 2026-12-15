@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import AuthPanel, { type AuthSession } from "./components/AuthPanel";
+import { ThemeToggle } from "./components/ThemeToggle";
 import CustomerQuotations from "./components/CustomerQuotations";
 import FalseCeilingsPage from "./components/FalseCeilingsPage";
 import HowItWorksPage from "./components/HowItWorksPage";
@@ -676,7 +677,10 @@ export default function App() {
             <button type="button" className={`nav-tab ${page === "how-it-works" ? "active" : ""}`} onClick={() => navigateTo("how-it-works")}>How it works</button>
           </div>
 
-          <AuthPanel appName="Customer" allowedRoles={["customer"]} allowRegistration onAuthenticated={setSession} onSignedOut={() => setSession(null)} />
+          <div className="nav-actions">
+            <ThemeToggle />
+            <AuthPanel appName="Customer" allowedRoles={["customer"]} allowRegistration onAuthenticated={setSession} onSignedOut={() => setSession(null)} />
+          </div>
         </nav>
       </div>
 
@@ -845,7 +849,7 @@ export default function App() {
             {session ? (
               <CustomerQuotations session={session} onSessionRefreshed={setSession} onSessionExpired={() => setSession(null)} onPendingCountChange={setPendingQuoteCount} />
             ) : (
-              <section className="panel" style={{ padding: 36, background: "#fff", borderRadius: 18, border: "1px solid var(--border)" }}>
+              <section className="panel" style={{ padding: 36, background: "var(--bg-elevated)", borderRadius: 18, border: "1px solid var(--border)" }}>
                 <p className="eyebrow">Customer proposals</p>
                 <h2 style={{ margin: "8px 0 10px" }}>Sign in to review your quotations</h2>
                 <p className="sub" style={{ marginBottom: 20 }}>

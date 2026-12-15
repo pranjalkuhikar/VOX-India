@@ -17,6 +17,16 @@
   --danger-soft: #faecea;
   --border: rgba(23, 32, 27, 0.1);
   --border-strong: rgba(23, 32, 27, 0.18);
+  --bg-nav: rgba(247, 244, 239, 0.85);
+  --bg-input: #ffffff;
+  --bg-hover: #ffffff;
+  --error-bg: #fdecec;
+  --error-ink: #9e2a21;
+  --error-border: #f5b7b1;
+  --info: #1d4ed8;
+  --info-soft: #e8f0fe;
+  --info-border: rgba(29, 78, 216, 0.22);
+  color-scheme: light;
   --shadow-sm: 0 2px 10px rgba(20, 29, 24, 0.04);
   --shadow-md: 0 12px 32px rgba(20, 29, 24, 0.08);
   --shadow-lg: 0 24px 64px rgba(17, 25, 21, 0.16);
@@ -75,7 +85,7 @@ textarea:focus-visible {
   position: sticky;
   top: 0;
   z-index: 900;
-  background: rgba(247, 244, 239, 0.85);
+  background: var(--bg-nav);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
@@ -224,7 +234,7 @@ textarea:focus-visible {
 
 .btn-secondary:hover:not(:disabled) {
   border-color: var(--ink);
-  background: #fff;
+  background: var(--bg-hover);
   box-shadow: var(--shadow-sm);
 }
 
@@ -787,7 +797,7 @@ textarea:focus-visible {
 
 .auth-trigger:hover {
   border-color: var(--ink);
-  background: #fff;
+  background: var(--bg-hover);
 }
 
 .auth-trigger-avatar {
@@ -1021,7 +1031,7 @@ textarea:focus-visible {
   margin-top: 6px;
   font-size: 14px;
   color: var(--ink);
-  background: #fff;
+  background: var(--bg-input);
 }
 
 .auth-submit {
@@ -1076,9 +1086,9 @@ textarea:focus-visible {
 .auth-message--error,
 .error-banner {
   font-size: 12px;
-  color: #9e2a21;
-  background: #fdecec;
-  border: 1px solid #f5b7b1;
+  color: var(--error-ink);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
   padding: 11px 13px;
   border-radius: var(--radius-sm);
   margin: 14px 0 0;
@@ -1321,7 +1331,7 @@ textarea:focus-visible {
 .customer-refresh:hover:not(:disabled),
 .customer-view-quote:hover {
   border-color: var(--ink);
-  background: #fff;
+  background: var(--bg-hover);
 }
 
 .customer-quote-message,
@@ -1384,8 +1394,9 @@ textarea:focus-visible {
 }
 
 .customer-quote-status.sent {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--info-soft);
+  color: var(--info);
+  border: 1px solid var(--info-border);
 }
 
 .customer-quote-status.accepted {
@@ -1494,9 +1505,9 @@ textarea:focus-visible {
 }
 
 .customer-quote-actions button:first-child {
-  background: #fff;
+  background: var(--bg-elevated);
   color: var(--danger);
-  border: 1px solid rgba(155, 67, 56, 0.3);
+  border: 1px solid var(--error-border);
 }
 
 .customer-quote-actions button:last-child {
@@ -1564,7 +1575,7 @@ textarea:focus-visible {
   padding: 11px 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--bg-input);
   font-size: 13px;
   color: var(--ink);
 }
@@ -2356,4 +2367,71 @@ footer span {
   .customer-quote-actions button {
     width: 100%;
   }
+
+  .theme-toggle {
+    padding: 7px 10px;
+  }
+
+  .theme-toggle span {
+    display: none;
+  }
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms var(--ease), background 160ms var(--ease), color 160ms var(--ease);
+}
+
+.theme-toggle:hover {
+  border-color: var(--ink);
+  background: var(--bg-hover);
+}
+
+[data-theme="dark"] {
+  --bg: #101613;
+  --bg-elevated: #17211c;
+  --bg-soft: #1f2d26;
+  --bg-nav: rgba(16, 22, 19, 0.88);
+  --bg-input: #111915;
+  --bg-hover: #22312a;
+  --bg-moss: #274435;
+  --bg-moss-hover: #325644;
+  --ink: #edf1ee;
+  --ink-muted: #b3beb6;
+  --ink-subtle: #828f86;
+  --accent: #d49061;
+  --accent-soft: rgba(212, 144, 97, 0.16);
+  --sage: #75b790;
+  --sage-soft: rgba(117, 183, 144, 0.16);
+  --danger: #e47c70;
+  --danger-soft: rgba(228, 124, 112, 0.16);
+  --error-bg: rgba(185, 58, 45, 0.22);
+  --error-ink: #f8b4ac;
+  --error-border: rgba(228, 124, 112, 0.45);
+  --info: #8ab4f8;
+  --info-soft: rgba(59, 130, 246, 0.18);
+  --info-border: rgba(138, 180, 248, 0.35);
+  --border: rgba(237, 241, 238, 0.11);
+  --border-strong: rgba(237, 241, 238, 0.22);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.56);
+  color-scheme: dark;
 }
