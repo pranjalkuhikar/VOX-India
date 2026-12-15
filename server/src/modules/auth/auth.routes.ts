@@ -26,7 +26,12 @@ const recoveryLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: { code: "TOO_MANY_ATTEMPTS", message: "Too many recovery attempts. Please try again later." } },
 });
-const REFRESH_COOKIE = "vox_refresh";
+const DEFAULT_REFRESH_COOKIE = "vox_refresh";
+function refreshCookieName(req: Request) {
+  const client = req.get("x-vox-client");
+  return client === "customer" || client === "workspace" || client === "management"
+    ? `vox_refresh_${client}` : DEFAULT_REFRESH_COOKIE;
+}
 const cookieOptions = () => ({
   httpOnly: true,
   secure: env.NODE_ENV === "production",
@@ -35,17 +40,17 @@ const cookieOptions = () => ({
   maxAge: getRefreshCookieTtlMs(),
   ...(env.AUTH_COOKIE_DOMAIN ? { domain: env.AUTH_COOKIE_DOMAIN } : {}),
 });
-function clearRefreshCookie(res: Response) {
+function clearRefreshCookie(req: Request, res: Response) {
   const { maxAge: _maxAge, ...options } = cookieOptions();
   void _maxAge;
-  res.clearCookie(REFRESH_COOKIE, options);
+  res.clearCookie(refreshCookieName(req), options);
 }
 function readRefreshCookie(req: Request): string | undefined {
   const header = req.headers.cookie;
   if (!header) return undefined;
   for (const part of header.split(";")) {
     const separator = part.indexOf("=");
-    if (separator < 0 || part.slice(0, separator).trim() !== REFRESH_COOKIE) continue;
+    if (separator < 0 || part.slice(0, separator).trim() !== refreshCookieName(req)) continue;
     try { return decodeURIComponent(part.slice(separator + 1).trim()); } catch { return undefined; }
   }
   return undefined;
@@ -70,7 +75,7 @@ authRouter.post("/register", authLimiter, async (req, res, next) => {
   }
   try {
     const result = await register(parsed.data, requestContext(req));
-    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.cookie(refreshCookieName(req), result.refreshToken, cookieOptions());
     res.status(201).json({ data: { accessToken: result.accessToken, user: result.user } });
   } catch (error) { next(error); }
 });
@@ -83,7 +88,7 @@ authRouter.post("/login", authLimiter, async (req, res, next) => {
   }
   try {
     const result = await login(parsed.data, requestContext(req));
-    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.cookie(refreshCookieName(req), result.refreshToken, cookieOptions());
     res.status(200).json({ data: { accessToken: result.accessToken, user: result.user } });
   } catch (error) { next(error); }
 });
@@ -97,10 +102,10 @@ authRouter.post("/refresh", async (req, res, next) => {
   }
   try {
     const result = await rotateAuthSession(refreshToken, requestContext(req));
-    res.cookie(REFRESH_COOKIE, result.refreshToken, cookieOptions());
+    res.cookie(refreshCookieName(req), result.refreshToken, cookieOptions());
     res.status(200).json({ data: { accessToken: result.accessToken, user: result.user } });
   } catch (error) {
-    clearRefreshCookie(res);
+    clearRefreshCookie(req, res);
     next(error);
   }
 });
@@ -109,7 +114,7 @@ authRouter.post("/logout", async (req, res, next) => {
   if (!verifyCookieRequestOrigin(req, res)) return;
   try {
     await revokeAuthSession(readRefreshCookie(req));
-    clearRefreshCookie(res);
+    clearRefreshCookie(req, res);
     res.status(200).json({ data: { message: "You have signed out." } });
   } catch (error) { next(error); }
 });
@@ -117,7 +122,7 @@ authRouter.post("/logout", async (req, res, next) => {
 authRouter.post("/logout-all", requireAuth, async (req, res, next) => {
   try {
     await revokeAllUserSessions(req.auth!.sub);
-    clearRefreshCookie(res);
+    clearRefreshCookie(req, res);
     res.status(200).json({ data: { message: "All active sessions have been signed out." } });
   } catch (error) { next(error); }
 });
@@ -142,7 +147,7 @@ authRouter.post("/password-reset/confirm", recoveryLimiter, async (req, res, nex
   }
   try {
     await resetPassword(parsed.data.token, parsed.data.password);
-    clearRefreshCookie(res);
+    clearRefreshCookie(req, res);
     res.status(200).json({ data: { message: "Your password has been changed. Please sign in again." } });
   } catch (error) { next(error); }
 });

@@ -39,7 +39,7 @@ Send the access token on protected requests:
 
 `POST /refresh`
 
-Send the `vox_refresh` cookie. The browser must use `credentials: "include"`. The server rotates the opaque refresh token on every successful refresh and returns a new short-lived access token.
+Send the app-specific refresh cookie. The browser must use `credentials: "include"` and the `X-VOX-Client` header: `customer`, `workspace`, or `management`. The server rotates the opaque refresh token on every successful refresh and returns a new short-lived access token. Each frontend has a separate cookie so signing in to one VOX One app does not overwrite another app session.
 
 - Refresh tokens are stored only as SHA-256 hashes in MongoDB.
 - Refresh tokens are HttpOnly, Secure in production, SameSite=Lax, and scoped to `/api/v1/auth`.
@@ -107,6 +107,7 @@ Use `-b cookies.txt` for refresh and logout requests. Do not use the example pas
 ## Cookie and deployment configuration
 
 - `CLIENT_ORIGINS`: exact origins for the customer, employee, and management frontends. CORS credentials are enabled.
+- Browser auth requests must send `X-VOX-Client: customer|workspace|management`; older API clients without this header use the legacy `vox_refresh` cookie.
 - `REFRESH_TOKEN_TTL_DAYS`: refresh session lifetime; default 30.
 - `AUTH_COOKIE_DOMAIN`: optional shared cookie domain, such as `.example.com`, when all apps share a parent domain.
 - Production requires HTTPS so the refresh cookie can use the Secure flag.

@@ -130,6 +130,27 @@ describe("secure authentication sessions", () => {
     expect(secondCheck.status).toBe(401);
   });
 
+  it("keeps customer and employee refresh cookies separate", async () => {
+    const customer = await request(app).post(base + "/register")
+      .set("X-VOX-Client", "customer")
+      .send({ name: "Shared Browser", email: "shared-browser@example.com", password: "a-long-password-for-test-123" });
+    const employeeAppLogin = await request(app).post(base + "/login")
+      .set("X-VOX-Client", "workspace")
+      .send({ email: "shared-browser@example.com", password: "a-long-password-for-test-123" });
+    const customerCookie = getCookie(customer);
+    const workspaceCookie = getCookie(employeeAppLogin);
+    expect(customerCookie).toMatch(/^vox_refresh_customer=/);
+    expect(workspaceCookie).toMatch(/^vox_refresh_workspace=/);
+    expect(customerCookie).not.toBe(workspaceCookie);
+
+    const customerRefresh = await request(app).post(base + "/refresh")
+      .set("X-VOX-Client", "customer").set("Cookie", customerCookie);
+    const workspaceRefresh = await request(app).post(base + "/refresh")
+      .set("X-VOX-Client", "workspace").set("Cookie", workspaceCookie);
+    expect(customerRefresh.status).toBe(200);
+    expect(workspaceRefresh.status).toBe(200);
+  });
+
   it("returns the same password-reset response for an unknown email", async () => {
     const response = await request(app).post(base + "/password-reset/request")
       .send({ email: "nobody@example.com" });
