@@ -4,14 +4,13 @@ import mongoose from "mongoose";
 import { requireAuth, requireRoles } from "../auth/auth.middleware";
 import { Lead } from "../leads/lead.model";
 import { Product } from "../products/product.model";
-import { Quotation, type QuotationDocument } from "./quotation.model";
+import { Quotation } from "./quotation.model";
 import { calculateQuotationTotals } from "./quotation.calculation";
 import { createQuotationSchema, quotationQuerySchema, updateQuotationStatusSchema } from "./quotation.validation";
 
 export const quotationRouter = Router();
 const staffRoles = ["sales", "operations", "manager", "admin"] as const;
 const managers = ["manager", "admin"] as const;
-const canManage = (role: string) => managers.includes(role as typeof managers[number]);
 const fail = (res: import("express").Response, status: number, code: string, message: string) =>
   res.status(status).json({ error: { code, message } });
 
@@ -58,11 +57,13 @@ quotationRouter.post("/", requireRoles("sales", "manager", "admin"), async (req,
     const productById = new Map(products.map(product => [String(product._id), product]));
     const lineInputs = parsed.data.items.map(item => {
       const product = productById.get(item.productId)!;
-      if (product.pricePaise === undefined) throw new Error("A selected product has no price");
       return { product, quantity: item.quantity, unitPricePaise: product.pricePaise };
     });
+    if (lineInputs.some(item => item.unitPricePaise === undefined)) {
+      return fail(res, 400, "PRODUCT_PRICE_MISSING", "Every selected product must have a price before it can be quoted");
+    }
     const totals = calculateQuotationTotals(
-      lineInputs.map(item => ({ quantity: item.quantity, unitPricePaise: item.unitPricePaise })),
+      lineInputs.map(item => ({ quantity: item.quantity, unitPricePaise: item.unitPricePaise! })),
       parsed.data.taxRateBps,
     );
     const year = new Date().getUTCFullYear();
@@ -75,7 +76,7 @@ quotationRouter.post("/", requireRoles("sales", "manager", "admin"), async (req,
         sku: item.product.sku,
         productName: item.product.name,
         quantity: item.quantity,
-        unitPricePaise: item.unitPricePaise,
+        unitPricePaise: item.unitPricePaise!,
         lineTotalPaise: totals.lineTotals[index],
       })),
       subtotalPaise: totals.subtotalPaise,
