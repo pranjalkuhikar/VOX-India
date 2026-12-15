@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 export type AuthUser = { id: string; name: string; email: string; role: string };
 export type AuthSession = { token: string; user: AuthUser };
@@ -37,10 +37,13 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
   const activeUser = session?.user ?? user;
   const activeToken = session?.token ?? token;
 
-  async function restoreSession() {
+  const restoreSession = useCallback(async () => {
     try {
       const response = await withRefreshLock(() => fetch(`${API_URL}/api/v1/auth/refresh`, { method: "POST", credentials: "include" }));
-      if (!response.ok) return;
+      if (!response.ok) {
+        if (response.status === 401) { setToken(null); setUser(null); onSignedOut?.(); }
+        return;
+      }
       const result = (await response.json()) as AuthResult;
       if (!result.data || !allowedRoles.includes(result.data.user.role)) {
         await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include" });
@@ -49,9 +52,9 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       const next = { token: result.data.accessToken, user: result.data.user };
       setToken(next.token); setUser(next.user); onAuthenticated?.(next);
     } catch {
-      // A missing or expired refresh cookie simply means the user must sign in.
+      // A network failure should not erase an otherwise active in-memory session.
     }
-  }
+  }, [allowedRoleKey, onAuthenticated, onSignedOut]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -60,16 +63,13 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       setResetToken(incomingToken); setMode("reset"); setOpen(true);
     }
     if (!session) void restoreSession();
-    // Initial restoration is intentionally performed once per mounted auth panel.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [session, restoreSession]);
 
   useEffect(() => {
     if (!activeToken) return;
     const timer = window.setInterval(() => { void restoreSession(); }, 8 * 60 * 1000);
     return () => window.clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeToken, allowedRoleKey]);
+  }, [activeToken, restoreSession]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage("");
@@ -105,7 +105,7 @@ export default function AuthPanel({ appName, allowedRoles, allowRegistration = f
       });
       const result = (await response.json()) as AuthResult;
       if (!response.ok || !result.data) throw new Error(result.error?.message || "Unable to sign in. Please try again.");
-      if (!allowedRoles.includes(result.data.user.role)) {
+      if (!allowedRoleKey.split("|").includes(result.data.user.role)) {
         await fetch(`${API_URL}/api/v1/auth/logout`, { method: "POST", credentials: "include" });
         throw new Error("This account does not have access to this workspace.");
       }
